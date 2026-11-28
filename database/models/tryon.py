@@ -40,6 +40,12 @@ class TryOnJob(Base, UUIDPrimaryKeyMixin):
     garment_id: Mapped[UUID] = mapped_column(
         ForeignKey("canonical_garments.id", ondelete="CASCADE")
     )
+    merchant_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("merchants.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    merchant_offer_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("merchant_offers.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     profile_photo_id: Mapped[UUID] = mapped_column(ForeignKey("user_photos.id", ondelete="CASCADE"))
     idempotency_key: Mapped[str] = mapped_column(String(255), nullable=False)
     artifact_key: Mapped[str] = mapped_column(String(512), nullable=False)

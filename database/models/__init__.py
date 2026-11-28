@@ -149,6 +149,17 @@ from .fit import (
 from .identity import ConsentEvent, ConsentRecord, User, UserPhoto
 from .media import MediaObject, MediaUpload, UserMedia
 from .merchant_audit import MerchantAuditEvent
+from .merchant_dashboard import (
+    DashboardMembershipStatus,
+    DashboardRole,
+    ExportStatus,
+    MerchantAnalyticsAttribution,
+    MerchantExport,
+    MerchantMembership,
+    MerchantSupportTicket,
+    MerchantTryOnUsage,
+    SupportTicketStatus,
+)
 from .operations import IdempotencyRecord, OutboxMessageRecord, WorkerDeadLetter
 from .pilot import (
     PilotFeedback,
@@ -426,6 +437,15 @@ __all__ = [
     "ShopperSavedProductRecord",
     "ShopperConsentRecord",
     "MerchantAuditEvent",
+    "DashboardRole",
+    "DashboardMembershipStatus",
+    "ExportStatus",
+    "SupportTicketStatus",
+    "MerchantMembership",
+    "MerchantAnalyticsAttribution",
+    "MerchantTryOnUsage",
+    "MerchantExport",
+    "MerchantSupportTicket",
     "MerchantStatus",
     "MembershipStatus",
     "InvitationStatus",

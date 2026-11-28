@@ -172,6 +172,10 @@ def create_app(settings: Any | None = None) -> FastAPI:
     app.include_router(b2b_merchant_tenant_router, prefix="/api/v1")
     app.include_router(b2b_platform_merchant_router, prefix="/api/v1")
 
+    from fashx.merchant_dashboard.router import router as merchant_dashboard_router
+
+    app.include_router(merchant_dashboard_router, prefix="/api/v1")
+
     if settings.enable_b2b:
         from fashx.b2b.dashboard import router as b2b_merchant_router
         from fashx.b2b.widget import router as b2b_widget_router
