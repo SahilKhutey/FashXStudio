@@ -45,6 +45,26 @@ class InvitationStatus(StrEnum):
     EXPIRED = "expired"
 
 
+class WidgetConfigStatus(StrEnum):
+    ACTIVE = "active"
+    DISABLED = "disabled"
+    REVOKED = "revoked"
+
+
+class WidgetSessionStatus(StrEnum):
+    ACTIVE = "active"
+    EXPIRED = "expired"
+    REVOKED = "revoked"
+    SUSPENDED = "suspended"
+
+
+class WidgetUploadStatus(StrEnum):
+    RESERVED = "reserved"
+    VALIDATED = "validated"
+    FAILED = "failed"
+    EXPIRED = "expired"
+
+
 class Tenant(Base, UUIDPrimaryKeyMixin):
     __tablename__ = "tenants"
     __table_args__ = (
@@ -90,7 +110,7 @@ class TenantDomain(Base, UUIDPrimaryKeyMixin):
         ForeignKey("tenants.id", ondelete="CASCADE"), index=True, nullable=False
     )
     domain: Mapped[str] = mapped_column(Text, nullable=False)
-    is_verified: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -248,11 +268,49 @@ class MerchantInvitation(Base, UUIDPrimaryKeyMixin):
     )
 
 
+class WidgetConfig(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "widget_configs"
+    __table_args__ = (
+        UniqueConstraint("public_widget_id", name="uq_widget_configs_public_id"),
+        Index("ix_widget_configs_public_id", "public_widget_id"),
+        CheckConstraint(
+            "status IN ('active', 'disabled', 'revoked')",
+            name="ck_widget_configs_status",
+        ),
+    )
+
+    tenant_id: Mapped[UUID] = mapped_column(
+        ForeignKey("tenants.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    public_widget_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    name: Mapped[str] = mapped_column(String(120), default="default", nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), default=WidgetConfigStatus.ACTIVE.value, nullable=False
+    )
+    allowed_origins: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    theme: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    features: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    privacy_policy_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    consent_policy_version: Mapped[str] = mapped_column(
+        String(32), default="2026.1", nullable=False
+    )
+    locale: Mapped[str] = mapped_column(String(16), default="en-IN", nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
 class WidgetSession(Base, UUIDPrimaryKeyMixin):
     __tablename__ = "widget_sessions"
     __table_args__ = (
         UniqueConstraint("session_token", name="uq_widget_sessions_token"),
+        UniqueConstraint("token_hash", name="uq_widget_sessions_token_hash"),
         Index("ix_widget_sessions_session_token", "session_token"),
+        Index("ix_widget_sessions_token_hash", "token_hash"),
     )
 
     tenant_id: Mapped[UUID] = mapped_column(
@@ -261,16 +319,88 @@ class WidgetSession(Base, UUIDPrimaryKeyMixin):
     key_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("tenant_keys.id", ondelete="SET NULL"), index=True, nullable=True
     )
+    widget_config_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("widget_configs.id", ondelete="SET NULL"), index=True, nullable=True
+    )
     session_token: Mapped[str] = mapped_column(Text, nullable=False)
+    token_hash: Mapped[str | None] = mapped_column(String(128), nullable=True)
     shopper_ip_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    merchant_product_id: Mapped[UUID | None] = mapped_column(nullable=True)
+    merchant_offer_id: Mapped[UUID | None] = mapped_column(nullable=True)
     external_product_id: Mapped[str] = mapped_column(Text, nullable=False)
+    origin_domain: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    consent_policy_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    consent_granted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    widget_version: Mapped[str] = mapped_column(String(32), default="2.0.0", nullable=False)
+    tryon_job_id: Mapped[UUID | None] = mapped_column(nullable=True)
     tryon_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     status: Mapped[str] = mapped_column(Text, default="active", nullable=False)
+    last_activity_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class WidgetUploadReservation(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "widget_uploads"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('reserved', 'validated', 'failed', 'expired')",
+            name="ck_widget_uploads_status",
+        ),
+    )
+
+    tenant_id: Mapped[UUID] = mapped_column(
+        ForeignKey("tenants.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    session_id: Mapped[UUID] = mapped_column(
+        ForeignKey("widget_sessions.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    storage_key: Mapped[str] = mapped_column(Text, nullable=False)
+    content_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), default=WidgetUploadStatus.RESERVED.value, nullable=False
+    )
+    sha256_hex: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    width_px: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    height_px: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    validated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class WidgetAnalyticsEvent(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "widget_events"
+    __table_args__ = (
+        Index("ix_widget_events_tenant_occurred", "tenant_id", "occurred_at"),
+        Index("ix_widget_events_session", "session_id", "occurred_at"),
+    )
+
+    tenant_id: Mapped[UUID] = mapped_column(
+        ForeignKey("tenants.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    session_id: Mapped[UUID] = mapped_column(
+        ForeignKey("widget_sessions.id", ondelete="CASCADE"), nullable=False
+    )
+    widget_config_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("widget_configs.id", ondelete="SET NULL"), nullable=True
+    )
+    event_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    source: Mapped[str] = mapped_column(String(16), default="server", nullable=False)
+    job_id: Mapped[UUID | None] = mapped_column(nullable=True)
+    metadata_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    occurred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
 
 
 class TenantUsage(Base, UUIDPrimaryKeyMixin):

@@ -125,6 +125,7 @@ def test_widget_rejects_suspended_tenant_and_unverified_origin() -> None:
         [
             _Result(first_val=(active_key, active_tenant)),
             _Result(scalars_val=["shop.active-co.com"]),
+            _Result(scalars_val=["shop.active-co.com"]),
         ]
     )
     with pytest.raises(ApiError) as orig_exc:
@@ -136,7 +137,7 @@ def test_widget_rejects_suspended_tenant_and_unverified_origin() -> None:
             )
         )
     assert orig_exc.value.status == 403
-    assert orig_exc.value.detail == "ORIGIN_NOT_AUTHORIZED"
+    assert orig_exc.value.detail == "ORIGIN_NOT_ALLOWED"
 
 
 def test_merchant_and_platform_endpoints_are_mounted_and_admin_guarded() -> None:

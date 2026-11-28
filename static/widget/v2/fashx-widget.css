@@ -1,0 +1,5 @@
+/* Baseline host styling for FashXStudio Widget v2 mount containers */
+[data-fashx-widget] {
+  display: block;
+  max-width: 440px;
+}

@@ -203,7 +203,13 @@ from .tenant import (
     TenantMember,
     TenantProduct,
     TenantUsage,
+    WidgetAnalyticsEvent,
+    WidgetConfig,
+    WidgetConfigStatus,
     WidgetSession,
+    WidgetSessionStatus,
+    WidgetUploadReservation,
+    WidgetUploadStatus,
 )
 from .tryon import (
     FitRecommendation,
@@ -433,5 +439,11 @@ __all__ = [
     "TenantProduct",
     "TenantMember",
     "WidgetSession",
+    "WidgetConfig",
+    "WidgetConfigStatus",
+    "WidgetSessionStatus",
+    "WidgetUploadReservation",
+    "WidgetUploadStatus",
+    "WidgetAnalyticsEvent",
     "TenantUsage",
 ]

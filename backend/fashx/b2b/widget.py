@@ -1,16 +1,13 @@
-"""B2B Storefront Widget API endpoints (/widget/v1) backed by durable DB auth and sessions."""
+"""B2B Storefront Widget API endpoints (/widget/v1) backed by durable DB auth, uploads, and VTO."""
 
 from __future__ import annotations
 
 import hashlib
-import secrets
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import Any
-from urllib.parse import urlparse
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
-from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,59 +16,36 @@ from database.models.tenant import (
     Tenant,
     TenantDomain,
     TenantKey,
+    TenantProduct,
+    WidgetConfig,
+    WidgetConfigStatus,
     WidgetSession,
 )
 from fashx.core.database import get_db_session
+from fashx.core.dependencies import get_storage
 from fashx.security.errors import forbidden, unauthorized
 
 from .audit.service import MerchantAuditAction, record_merchant_audit
+from .widget_core.analytics_service import WidgetAnalyticsService
+from .widget_core.origin_service import verify_tenant_origin
+from .widget_core.schemas import (
+    WidgetConsentCreate,
+    WidgetEventCreate,
+    WidgetSessionCreate,
+    WidgetSessionResponse,
+    WidgetTryOnCreate,
+    WidgetUploadCreate,
+    WidgetUploadResponse,
+)
+from .widget_core.session_service import WidgetSessionService
+from .widget_core.tryon_service import WidgetTryOnService
+from .widget_core.upload_service import WidgetUploadService
 
 router = APIRouter(prefix="/widget/v1", tags=["B2B Widget"])
 
 
-class CreateSessionRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    external_product_id: str = Field(..., min_length=1, max_length=255)
-    category: str | None = Field(default=None, max_length=64)
-
-
-class CreateSessionResponse(BaseModel):
-    session_token: str
-    tenant_name: str
-    expires_at: str
-    ephemeral_guarantee: str = "Shopper data is purged automatically within 24h. DPDP Compliant."
-    theme: dict[str, Any] = Field(default_factory=dict)
-
-
-class SubmitTryOnRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    session_token: str = Field(..., min_length=8)
-    external_product_id: str = Field(..., min_length=1, max_length=255)
-    size: str = Field(default="M", max_length=32)
-    photo_base64: str = Field(..., min_length=64)
-
-
-class SubmitTryOnResponse(BaseModel):
-    tryon_id: str
-    status: str
-    result_image_url: str | None = None
-    fit_recommendation: dict[str, Any] = Field(default_factory=dict)
-    expires_at: str
-
-
 def hash_api_key(raw_key: str) -> str:
     return hashlib.sha256(raw_key.strip().encode("utf-8")).hexdigest()
-
-
-def _extract_origin_host(origin: str | None) -> str | None:
-    if not origin:
-        return None
-    parsed = urlparse(origin.strip())
-    if parsed.hostname:
-        return parsed.hostname.lower().rstrip(".")
-    return origin.strip().lower().split(":")[0].rstrip(".")
 
 
 async def resolve_authenticated_widget_tenant(
@@ -80,7 +54,7 @@ async def resolve_authenticated_widget_tenant(
     raw_api_key: str | None,
     origin: str | None,
 ) -> tuple[Tenant, TenantKey]:
-    """Authenticate a storefront widget via hashed API key, tenant status, and domain allowlist."""
+    """Authenticate a machine caller via hashed X-FashX-Key, active tenant, and verified domain."""
     if not raw_api_key or not raw_api_key.strip():
         raise unauthorized("Missing or invalid X-FashX-Key header.")
 
@@ -122,70 +96,143 @@ async def resolve_authenticated_widget_tenant(
         )
     ).scalars().all()
     if verified_domains and origin:
-        origin_host = _extract_origin_host(origin)
-        allowed = {d.lower().rstrip(".") for d in verified_domains}
-        if not origin_host or not any(
-            origin_host == d or origin_host.endswith(f".{d}") for d in allowed
-        ):
-            raise forbidden("ORIGIN_NOT_AUTHORIZED")
+        await verify_tenant_origin(
+            db,
+            tenant_id=tenant.id,
+            origin=origin,
+            require_https=False,
+        )
 
     key_record.last_used_at = now
     return tenant, key_record
 
 
-async def dispatch_widget_tryon(
-    *,
-    tenant_id: UUID,
-    session: WidgetSession,
-    payload: SubmitTryOnRequest,
-) -> SubmitTryOnResponse:
-    """Seam to dispatch widget VTO through the shared VTO job engine."""
-    raise HTTPException(
-        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-        detail="VTO_SERVICE_UNAVAILABLE",
-    )
-
-
-@router.post("/session", response_model=CreateSessionResponse)
-async def create_widget_session(
-    request: Request,
-    payload: CreateSessionRequest | None = None,
-    x_fashx_key: str | None = Header(None, alias="X-FashX-Key"),
-    origin: str | None = Header(None),
+async def get_active_widget_session(
+    authorization: str | None = Header(default=None),
     db: AsyncSession = Depends(get_db_session),
-) -> CreateSessionResponse:
-    """Create a durable 24-hour shopper session for an authenticated merchant storefront."""
-    tenant, key_record = await resolve_authenticated_widget_tenant(
-        db,
-        raw_api_key=x_fashx_key,
-        origin=origin,
-    )
-    if payload is None:
+) -> tuple[WidgetSession, Tenant]:
+    if not authorization or not authorization.startswith("Bearer "):
+        raise unauthorized("WIDGET_SESSION_EXPIRED")
+    raw_token = authorization[7:].strip()
+    return await WidgetSessionService(db).resolve_session(raw_token)
+
+
+@router.get("/config/{public_widget_id}")
+async def get_public_widget_config(
+    public_widget_id: str,
+    origin: str | None = Header(default=None),
+    db: AsyncSession = Depends(get_db_session),
+) -> dict[str, Any]:
+    """Resolve public widget configuration without exposing secrets."""
+    row = (
+        await db.execute(
+            select(WidgetConfig, Tenant)
+            .join(Tenant, Tenant.id == WidgetConfig.tenant_id)
+            .where(WidgetConfig.public_widget_id == public_widget_id)
+        )
+    ).first()
+    if row is None:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Missing session payload.",
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="WIDGET_NOT_CONFIGURED",
         )
 
-    session_token = f"sess_{secrets.token_urlsafe(24)}"
-    now = datetime.now(UTC)
-    expires_at = now + timedelta(hours=24)
+    cfg, tenant = row
+    if tenant.status != MerchantStatus.ACTIVE.value:
+        raise forbidden("MERCHANT_SUSPENDED")
+    if cfg.status != WidgetConfigStatus.ACTIVE.value:
+        raise forbidden("WIDGET_DISABLED")
+
+    if origin:
+        await verify_tenant_origin(
+            db,
+            tenant_id=tenant.id,
+            origin=origin,
+            allowed_origins=cfg.allowed_origins or None,
+        )
+
+    return {
+        "widget_id": cfg.public_widget_id,
+        "tenant_name": tenant.name,
+        "theme": cfg.theme,
+        "features": cfg.features,
+        "privacy_policy_url": cfg.privacy_policy_url,
+        "consent_policy_version": cfg.consent_policy_version,
+        "locale": cfg.locale,
+    }
+
+
+@router.post("/session", response_model=WidgetSessionResponse)
+async def create_widget_session(
+    request: Request,
+    payload: WidgetSessionCreate,
+    origin: str | None = Header(default=None),
+    db: AsyncSession = Depends(get_db_session),
+) -> WidgetSessionResponse:
+    """Create a durable, hashed-token shopper session bound to widget config, tenant, and product."""
+    row = (
+        await db.execute(
+            select(WidgetConfig, Tenant)
+            .join(Tenant, Tenant.id == WidgetConfig.tenant_id)
+            .where(WidgetConfig.public_widget_id == payload.widget_id)
+        )
+    ).first()
+    if row is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="WIDGET_NOT_CONFIGURED",
+        )
+
+    cfg, tenant = row
+    if tenant.status != MerchantStatus.ACTIVE.value:
+        raise forbidden("MERCHANT_SUSPENDED")
+    if cfg.status != WidgetConfigStatus.ACTIVE.value:
+        raise forbidden("WIDGET_DISABLED")
+
+    normalized_origin = await verify_tenant_origin(
+        db,
+        tenant_id=tenant.id,
+        origin=origin,
+        allowed_origins=cfg.allowed_origins or None,
+    )
+
+    product = (
+        await db.execute(
+            select(TenantProduct).where(
+                TenantProduct.tenant_id == tenant.id,
+                TenantProduct.external_product_id == payload.product_id,
+                TenantProduct.is_active.is_(True),
+            )
+        )
+    ).scalar_one_or_none()
+    if product is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="PRODUCT_UNAVAILABLE",
+        )
 
     client_ip = request.client.host if request.client else "127.0.0.1"
     ip_hash = hashlib.sha256(client_ip.encode("utf-8")).hexdigest()[:16]
 
-    widget_session = WidgetSession(
+    session, raw_token = await WidgetSessionService(db).create_session(
         tenant_id=tenant.id,
-        key_id=key_record.id,
-        session_token=session_token,
+        widget_config_id=cfg.id,
+        merchant_product_id=product.id,
+        merchant_offer_id=UUID(payload.offer_id) if payload.offer_id else None,
+        external_product_id=product.external_product_id,
         shopper_ip_hash=ip_hash,
-        external_product_id=payload.external_product_id,
-        tryon_count=0,
-        status="active",
-        expires_at=expires_at,
+        origin_domain=normalized_origin,
+        consent_policy_version=cfg.consent_policy_version,
+        widget_version=payload.widget_version,
     )
-    db.add(widget_session)
-    await db.flush()
-
+    await WidgetAnalyticsService(db).record_event(
+        tenant_id=tenant.id,
+        session_id=session.id,
+        widget_config_id=cfg.id,
+        event_type="WIDGET_SESSION_CREATED",
+        source="server",
+        context={"widget_version": payload.widget_version},
+    )
     await record_merchant_audit(
         db,
         tenant_id=tenant.id,
@@ -193,111 +240,244 @@ async def create_widget_session(
         actor_type="SYSTEM",
         action=MerchantAuditAction.WIDGET_SESSION_CREATED.value,
         resource_type="widget_session",
-        resource_id=widget_session.id,
+        resource_id=session.id,
         request_id=getattr(request.state, "request_id", None),
         ip_hash=ip_hash,
-        metadata={"external_product_id": payload.external_product_id},
+        metadata={"external_product_id": product.external_product_id},
     )
     await db.commit()
 
-    theme = tenant.config.get("theme", {}) if isinstance(tenant.config, dict) else {}
-    return CreateSessionResponse(
-        session_token=session_token,
-        tenant_name=tenant.name,
-        expires_at=expires_at.isoformat(),
-        theme=theme or {"primary_color": "#111827", "border_radius": 8},
+    return WidgetSessionResponse(
+        session_id=session.id,
+        session_token=raw_token,
+        expires_at=session.expires_at,
+        product={
+            "product_id": product.external_product_id,
+            "offer_id": payload.offer_id,
+            "title": product.title,
+            "category": product.category,
+            "image_url": product.image_url,
+            "available_variants": [],
+        },
+        configuration={
+            "theme": cfg.theme,
+            "features": cfg.features,
+        },
+        privacy={
+            "privacy_policy_url": cfg.privacy_policy_url,
+            "consent_policy_version": cfg.consent_policy_version,
+        },
     )
 
 
-@router.post("/tryon", response_model=SubmitTryOnResponse)
-async def submit_widget_tryon(
-    payload: SubmitTryOnRequest | None = None,
+@router.get("/session")
+async def get_current_widget_session(
+    session_and_tenant: tuple[WidgetSession, Tenant] = Depends(get_active_widget_session),
+) -> dict[str, Any]:
+    session, tenant = session_and_tenant
+    return {
+        "session_id": str(session.id),
+        "tenant_id": str(tenant.id),
+        "external_product_id": session.external_product_id,
+        "status": session.status,
+        "tryon_count": session.tryon_count,
+        "expires_at": session.expires_at.isoformat(),
+    }
+
+
+@router.delete("/session", status_code=status.HTTP_204_NO_CONTENT)
+async def end_widget_session(
+    session_and_tenant: tuple[WidgetSession, Tenant] = Depends(get_active_widget_session),
     db: AsyncSession = Depends(get_db_session),
-) -> SubmitTryOnResponse:
-    """Validate durable widget session and route try-on through the shared VTO service."""
-    if payload is None or not payload.session_token:
-        raise unauthorized("Missing or unauthenticated session token.")
-
-    row = (
-        await db.execute(
-            select(WidgetSession, Tenant)
-            .join(Tenant, Tenant.id == WidgetSession.tenant_id)
-            .where(WidgetSession.session_token == payload.session_token)
-        )
-    ).first()
-    if row is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Widget session not found or expired.",
-        )
-
-    session, tenant = row
-    if tenant.status != MerchantStatus.ACTIVE.value:
-        raise forbidden("MERCHANT_SUSPENDED")
-    if session.status != "active" or session.revoked_at is not None:
-        raise forbidden("WIDGET_SESSION_REVOKED")
-
-    now = datetime.now(UTC)
-    exp = (
-        session.expires_at
-        if session.expires_at.tzinfo is not None
-        else session.expires_at.replace(tzinfo=UTC)
-    )
-    if now > exp:
-        session.status = "expired"
-        await db.commit()
-        raise HTTPException(
-            status_code=status.HTTP_410_GONE,
-            detail="Widget session has expired (24h ephemeral limit reached).",
-        )
-
-    if session.tryon_count >= 10:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Session try-on limit reached (max 10 generations per session).",
-        )
-
-    session.tryon_count += 1
+) -> None:
+    session, _tenant = session_and_tenant
+    await WidgetSessionService(db).revoke_session(session)
     await db.commit()
-    return await dispatch_widget_tryon(
-        tenant_id=tenant.id,
-        session=session,
-        payload=payload,
-    )
 
 
-@router.get("/session/{session_token}")
-async def get_widget_session(
-    session_token: str,
+@router.get("/product")
+async def get_session_product(
+    session_and_tenant: tuple[WidgetSession, Tenant] = Depends(get_active_widget_session),
     db: AsyncSession = Depends(get_db_session),
 ) -> dict[str, Any]:
-    """Retrieve durable session status for the active storefront widget."""
-    row = (
+    session, tenant = session_and_tenant
+    product = (
         await db.execute(
-            select(WidgetSession, Tenant)
-            .join(Tenant, Tenant.id == WidgetSession.tenant_id)
-            .where(WidgetSession.session_token == session_token)
+            select(TenantProduct).where(
+                TenantProduct.tenant_id == tenant.id,
+                TenantProduct.external_product_id == session.external_product_id,
+                TenantProduct.is_active.is_(True),
+            )
         )
-    ).first()
-    if row is None:
-        raise unauthorized("Session not found or invalid.")
-
-    session, tenant = row
-    if tenant.status != MerchantStatus.ACTIVE.value:
-        raise forbidden("MERCHANT_SUSPENDED")
-
-    now = datetime.now(UTC)
-    exp = (
-        session.expires_at
-        if session.expires_at.tzinfo is not None
-        else session.expires_at.replace(tzinfo=UTC)
-    )
-    is_expired = now > exp
+    ).scalar_one_or_none()
+    if product is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="PRODUCT_UNAVAILABLE",
+        )
     return {
-        "session_token": session_token,
-        "tenant_id": str(session.tenant_id),
-        "external_product_id": session.external_product_id,
-        "tryon_count": session.tryon_count,
-        "status": "expired" if is_expired else session.status,
-        "expires_at": exp.isoformat(),
+        "product_id": product.external_product_id,
+        "title": product.title,
+        "category": product.category,
+        "image_url": product.image_url,
+        "available_variants": [],
     }
+
+
+@router.post("/consents")
+async def record_widget_consent(
+    payload: WidgetConsentCreate,
+    session_and_tenant: tuple[WidgetSession, Tenant] = Depends(get_active_widget_session),
+    db: AsyncSession = Depends(get_db_session),
+) -> dict[str, Any]:
+    session, tenant = session_and_tenant
+    if not payload.granted:
+        await WidgetAnalyticsService(db).record_event(
+            tenant_id=tenant.id,
+            session_id=session.id,
+            widget_config_id=session.widget_config_id,
+            event_type="WIDGET_CONSENT_DECLINED",
+            source="server",
+            context={"policy_version": payload.policy_version},
+        )
+        await db.commit()
+        return {"granted": False}
+
+    session.consent_policy_version = payload.policy_version
+    session.consent_granted_at = datetime.now(UTC)
+    await WidgetAnalyticsService(db).record_event(
+        tenant_id=tenant.id,
+        session_id=session.id,
+        widget_config_id=session.widget_config_id,
+        event_type="WIDGET_CONSENT_GRANTED",
+        source="server",
+        context={"policy_version": payload.policy_version},
+    )
+    await db.commit()
+    return {"granted": True, "policy_version": payload.policy_version}
+
+
+@router.post("/uploads", response_model=WidgetUploadResponse)
+async def create_widget_upload(
+    payload: WidgetUploadCreate,
+    session_and_tenant: tuple[WidgetSession, Tenant] = Depends(get_active_widget_session),
+    db: AsyncSession = Depends(get_db_session),
+    storage: Any = Depends(get_storage),
+) -> WidgetUploadResponse:
+    session, _tenant = session_and_tenant
+    if session.consent_granted_at is None:
+        raise forbidden("CONSENT_REQUIRED")
+    reservation, upload_url = await WidgetUploadService(db, storage).create_reservation(
+        session=session,
+        content_type=payload.content_type,
+        size_bytes=payload.size_bytes,
+    )
+    await db.commit()
+    return WidgetUploadResponse(
+        upload_id=reservation.id,
+        upload_url=upload_url,
+        required_headers={"Content-Type": payload.content_type},
+        expires_at=reservation.expires_at,
+    )
+
+
+@router.post("/uploads/{upload_id}/complete")
+async def complete_widget_upload(
+    upload_id: UUID,
+    session_and_tenant: tuple[WidgetSession, Tenant] = Depends(get_active_widget_session),
+    db: AsyncSession = Depends(get_db_session),
+    storage: Any = Depends(get_storage),
+) -> dict[str, Any]:
+    session, tenant = session_and_tenant
+    reservation = await WidgetUploadService(db, storage).complete_reservation(
+        session=session,
+        upload_id=upload_id,
+    )
+    await WidgetAnalyticsService(db).record_event(
+        tenant_id=tenant.id,
+        session_id=session.id,
+        widget_config_id=session.widget_config_id,
+        event_type="WIDGET_UPLOAD_COMPLETED",
+        source="server",
+        context={"width_px": reservation.width_px, "height_px": reservation.height_px},
+    )
+    await db.commit()
+    return {
+        "upload_id": str(reservation.id),
+        "status": reservation.status,
+        "width_px": reservation.width_px,
+        "height_px": reservation.height_px,
+    }
+
+
+@router.post("/tryon")
+async def submit_widget_tryon(
+    payload: WidgetTryOnCreate,
+    session_and_tenant: tuple[WidgetSession, Tenant] = Depends(get_active_widget_session),
+    db: AsyncSession = Depends(get_db_session),
+    storage: Any = Depends(get_storage),
+) -> dict[str, Any]:
+    session, _tenant = session_and_tenant
+    await WidgetTryOnService(db, storage).validate_submission_preconditions(
+        session=session,
+        upload_id=payload.upload_id,
+    )
+    raise HTTPException(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail="VTO_SERVICE_UNAVAILABLE",
+    )
+
+
+@router.get("/tryon/{job_id}")
+async def get_widget_tryon_status(
+    job_id: UUID,
+    session_and_tenant: tuple[WidgetSession, Tenant] = Depends(get_active_widget_session),
+    db: AsyncSession = Depends(get_db_session),
+    storage: Any = Depends(get_storage),
+) -> dict[str, Any]:
+    session, _tenant = session_and_tenant
+    job = await WidgetTryOnService(db, storage).get_job_for_session(
+        session=session,
+        job_id=job_id,
+    )
+    return {
+        "job_id": str(job.id),
+        "status": str(job.status).lower(),
+        "updated_at": job.updated_at.isoformat() if job.updated_at else None,
+        "retryable": str(job.status).lower() in ("failed",),
+    }
+
+
+@router.get("/tryon/{job_id}/result")
+async def get_widget_tryon_result(
+    job_id: UUID,
+    session_and_tenant: tuple[WidgetSession, Tenant] = Depends(get_active_widget_session),
+    db: AsyncSession = Depends(get_db_session),
+    storage: Any = Depends(get_storage),
+) -> dict[str, Any]:
+    session, tenant = session_and_tenant
+    return await WidgetTryOnService(db, storage).get_signed_result(
+        session=session,
+        tenant=tenant,
+        job_id=job_id,
+    )
+
+
+@router.post("/events", status_code=status.HTTP_202_ACCEPTED)
+async def record_widget_browser_event(
+    payload: WidgetEventCreate,
+    session_and_tenant: tuple[WidgetSession, Tenant] = Depends(get_active_widget_session),
+    db: AsyncSession = Depends(get_db_session),
+) -> dict[str, bool]:
+    session, tenant = session_and_tenant
+    await WidgetAnalyticsService(db).record_event(
+        tenant_id=tenant.id,
+        session_id=session.id,
+        widget_config_id=session.widget_config_id,
+        event_type=payload.event_type,
+        source="browser",
+        job_id=payload.job_id,
+        context=payload.context,
+    )
+    await db.commit()
+    return {"accepted": True}
