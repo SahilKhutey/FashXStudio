@@ -148,6 +148,7 @@ from .fit import (
 )
 from .identity import ConsentEvent, ConsentRecord, User, UserPhoto
 from .media import MediaObject, MediaUpload, UserMedia
+from .merchant_audit import MerchantAuditEvent
 from .operations import IdempotencyRecord, OutboxMessageRecord, WorkerDeadLetter
 from .pilot import (
     PilotFeedback,
@@ -189,6 +190,13 @@ from .size_charts import (
     SizeSystemDefinitionRecord,
 )
 from .tenant import (
+    InvitationStatus,
+    MembershipStatus,
+    MerchantInvitation,
+    MerchantPermissionDef,
+    MerchantRole,
+    MerchantRolePermission,
+    MerchantStatus,
     Tenant,
     TenantDomain,
     TenantKey,
@@ -411,4 +419,19 @@ __all__ = [
     "ShopperProductReactionRecord",
     "ShopperSavedProductRecord",
     "ShopperConsentRecord",
+    "MerchantAuditEvent",
+    "MerchantStatus",
+    "MembershipStatus",
+    "InvitationStatus",
+    "MerchantRole",
+    "MerchantPermissionDef",
+    "MerchantRolePermission",
+    "MerchantInvitation",
+    "Tenant",
+    "TenantDomain",
+    "TenantKey",
+    "TenantProduct",
+    "TenantMember",
+    "WidgetSession",
+    "TenantUsage",
 ]
