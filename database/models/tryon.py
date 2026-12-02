@@ -32,6 +32,7 @@ class TryOnJob(Base, UUIDPrimaryKeyMixin):
         Index("ix_tryon_jobs_prov_job", "provider", "provider_job_id"),
         Index("ix_tryon_jobs_recovery", "status", "next_retry_at", "lease_expires_at"),
         Index("ix_tryon_jobs_stale", "status", "heartbeat_at"),
+        Index("ix_tryon_jobs_merchant_created", "merchant_id", "created_at"),
         UniqueConstraint("user_id", "idempotency_key", name="uq_tryon_user_idempotency"),
         UniqueConstraint("artifact_key", name="uq_tryon_jobs_artifact_key"),
     )
