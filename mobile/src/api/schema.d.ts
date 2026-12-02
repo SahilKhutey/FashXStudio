@@ -6323,6 +6323,672 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/merchant/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Current Merchant */
+        get: operations["get_current_merchant_api_v1_merchant_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Merchant Settings */
+        get: operations["get_merchant_settings_api_v1_merchant_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Merchant Settings */
+        patch: operations["update_merchant_settings_api_v1_merchant_settings_patch"];
+        trace?: never;
+    };
+    "/api/v1/merchant/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Merchant Members */
+        get: operations["list_merchant_members_api_v1_merchant_members_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/members/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Invite Merchant Member */
+        post: operations["invite_merchant_member_api_v1_merchant_members_invitations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/members/invitations/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Merchant Invitation */
+        post: operations["accept_merchant_invitation_api_v1_merchant_members_invitations_accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/members/{membership_id}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Merchant Member Role */
+        patch: operations["update_merchant_member_role_api_v1_merchant_members__membership_id__role_patch"];
+        trace?: never;
+    };
+    "/api/v1/merchant/members/{membership_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke Merchant Member */
+        delete: operations["revoke_merchant_member_api_v1_merchant_members__membership_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Merchant Usage */
+        get: operations["get_merchant_usage_api_v1_merchant_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/merchants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Platform List Merchants */
+        get: operations["platform_list_merchants_api_v1_platform_merchants_get"];
+        put?: never;
+        /** Platform Create Pending Merchant */
+        post: operations["platform_create_pending_merchant_api_v1_platform_merchants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/merchants/{tenant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Platform Get Merchant */
+        get: operations["platform_get_merchant_api_v1_platform_merchants__tenant_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/merchants/{tenant_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Platform Approve Merchant */
+        post: operations["platform_approve_merchant_api_v1_platform_merchants__tenant_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/merchants/{tenant_id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Platform Suspend Merchant */
+        post: operations["platform_suspend_merchant_api_v1_platform_merchants__tenant_id__suspend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/merchants/{tenant_id}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Platform Reactivate Merchant */
+        post: operations["platform_reactivate_merchant_api_v1_platform_merchants__tenant_id__reactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/merchants/{tenant_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Platform Close Merchant */
+        post: operations["platform_close_merchant_api_v1_platform_merchants__tenant_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/dashboard/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dashboard Overview */
+        get: operations["get_dashboard_overview_api_v1_merchant_dashboard_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/dashboard/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dashboard Catalog */
+        get: operations["get_dashboard_catalog_api_v1_merchant_dashboard_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/dashboard/ingestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dashboard Ingestion */
+        get: operations["get_dashboard_ingestion_api_v1_merchant_dashboard_ingestion_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/dashboard/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dashboard Images */
+        get: operations["get_dashboard_images_api_v1_merchant_dashboard_images_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/dashboard/vto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dashboard Vto */
+        get: operations["get_dashboard_vto_api_v1_merchant_dashboard_vto_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/dashboard/engagement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dashboard Engagement */
+        get: operations["get_dashboard_engagement_api_v1_merchant_dashboard_engagement_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/dashboard/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dashboard Usage */
+        get: operations["get_dashboard_usage_api_v1_merchant_dashboard_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/dashboard/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Dashboard Export */
+        post: operations["create_dashboard_export_api_v1_merchant_dashboard_exports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/dashboard/exports/{export_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dashboard Export */
+        get: operations["get_dashboard_export_api_v1_merchant_dashboard_exports__export_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/dashboard/exports/{export_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Dashboard Export */
+        get: operations["download_dashboard_export_api_v1_merchant_dashboard_exports__export_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/dashboard/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dashboard Integrations */
+        get: operations["get_dashboard_integrations_api_v1_merchant_dashboard_integrations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/dashboard/support": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Support Tickets */
+        get: operations["list_support_tickets_api_v1_merchant_dashboard_support_get"];
+        put?: never;
+        /** Create Support Ticket */
+        post: operations["create_support_ticket_api_v1_merchant_dashboard_support_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/analytics/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Merchant Analytics Summary */
+        get: operations["get_merchant_analytics_summary_api_v1_merchant_analytics_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/analytics/funnel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Merchant Analytics Funnel */
+        get: operations["get_merchant_analytics_funnel_api_v1_merchant_analytics_funnel_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/analytics/timeseries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Merchant Analytics Timeseries */
+        get: operations["get_merchant_analytics_timeseries_api_v1_merchant_analytics_timeseries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/analytics/events/impression": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ingest Widget Impression */
+        post: operations["ingest_widget_impression_api_v1_merchant_analytics_events_impression_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/analytics/events/pdp-view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ingest Pdp View */
+        post: operations["ingest_pdp_view_api_v1_merchant_analytics_events_pdp_view_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/commerce/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Commerce Connections */
+        get: operations["list_commerce_connections_api_v1_merchant_commerce_connections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/commerce/shopify/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connect Shopify Store */
+        post: operations["connect_shopify_store_api_v1_merchant_commerce_shopify_connect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/commerce/shopify/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Shopify Status */
+        get: operations["get_shopify_status_api_v1_merchant_commerce_shopify_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/commerce/shopify/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Shopify Sync */
+        post: operations["start_shopify_sync_api_v1_merchant_commerce_shopify_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/commerce/shopify/connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Disconnect Shopify Store */
+        delete: operations["disconnect_shopify_store_api_v1_merchant_commerce_shopify_connection_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/shopify/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Receive Product Webhook */
+        post: operations["receive_product_webhook_api_v1_webhooks_shopify_products_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/shopify/inventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Receive Inventory Webhook */
+        post: operations["receive_inventory_webhook_api_v1_webhooks_shopify_inventory_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/shopify/app": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Receive App Webhook */
+        post: operations["receive_app_webhook_api_v1_webhooks_shopify_app_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fashion/taxonomy": {
         parameters: {
             query?: never;
@@ -7267,6 +7933,16 @@ export interface components {
             matching_looks?: components["schemas"]["VisualContentModel"][];
             /** Suggested Products */
             suggested_products?: components["schemas"]["VisualContentModel"][];
+        };
+        /** AcceptInvitationRequest */
+        AcceptInvitationRequest: {
+            /** Token */
+            token: string;
+            /**
+             * Verified Email
+             * Format: email
+             */
+            verified_email: string;
         };
         /**
          * AccessibilityAuditRequest
@@ -8431,6 +9107,22 @@ export interface components {
          * @enum {string}
          */
         CatalogSourceType: "MERCHANT_API" | "AFFILIATE_API" | "MERCHANT_FEED" | "PARTNER_EXPORT" | "SHOPIFY_APP" | "OTHER_AUTHORIZED";
+        /** CatalogStatusSummary */
+        CatalogStatusSummary: {
+            /**
+             * Merchant Id
+             * Format: uuid
+             */
+            merchant_id: string;
+            /** Total Products */
+            total_products: number;
+            /** Active Products */
+            active_products: number;
+            /** Inactive Products */
+            inactive_products: number;
+            /** Last Updated At */
+            last_updated_at?: string | null;
+        };
         /**
          * CategoryFitPreferenceItem
          * @description Subjective fit preference for a garment category.
@@ -8556,6 +9248,33 @@ export interface components {
          * @enum {string}
          */
         ColorPreference: "BLACK" | "WHITE" | "GREY" | "NAVY" | "BLUE" | "RED" | "GREEN" | "YELLOW" | "ORANGE" | "PINK" | "PURPLE" | "BROWN" | "BEIGE" | "MAROON" | "MULTICOLOR" | "NO_PREFERENCE";
+        /** CommerceConnectionResponse */
+        CommerceConnectionResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Merchant Id
+             * Format: uuid
+             */
+            merchant_id: string;
+            /** Provider */
+            provider: string;
+            /** Shop Domain */
+            shop_domain: string;
+            /** Status */
+            status: string;
+            /** Granted Scopes */
+            granted_scopes: string[];
+            /** Api Version */
+            api_version: string;
+            /** Last Synced At */
+            last_synced_at?: string | null;
+            /** Last Webhook At */
+            last_webhook_at?: string | null;
+        };
         /**
          * ComparisonAttributeContract
          * @description Attribute comparison row across multiple products (Section 7.60).
@@ -8770,6 +9489,13 @@ export interface components {
             consent_version: string;
             legal: components["schemas"]["LegalConfig"];
             flags: components["schemas"]["FlagsConfig"];
+        };
+        /** ConnectShopifyRequest */
+        ConnectShopifyRequest: {
+            /** Shop Domain */
+            shop_domain: string;
+            /** Scopes */
+            scopes?: string[];
         };
         /** ConsentCreateRequest */
         ConsentCreateRequest: {
@@ -9023,6 +9749,18 @@ export interface components {
             /** Curated Looks */
             curated_looks?: components["schemas"]["VisualContentModel"][];
         };
+        /** CreatePendingMerchantRequest */
+        CreatePendingMerchantRequest: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /**
+             * Plan
+             * @default pilot
+             */
+            plan: string;
+        };
         /** CreateProfileRequest */
         CreateProfileRequest: {
             /** Height Cm */
@@ -9272,6 +10010,60 @@ export interface components {
             last_name?: string | null;
             /** Phone */
             phone?: string | null;
+        };
+        /** DashboardOverview */
+        DashboardOverview: {
+            /**
+             * Merchant Id
+             * Format: uuid
+             */
+            merchant_id: string;
+            reporting_window: components["schemas"]["ReportingWindow"];
+            /** Total Products */
+            total_products: number;
+            /** Active Products */
+            active_products: number;
+            /** Ingestion Runs */
+            ingestion_runs: number;
+            /** Ingestion Failures */
+            ingestion_failures: number;
+            /** Image Assets Processed */
+            image_assets_processed?: number | null;
+            /** Image Assets Failed */
+            image_assets_failed?: number | null;
+            /** Vto Jobs */
+            vto_jobs: number;
+            /** Vto Successful */
+            vto_successful: number;
+            /** Vto Failed */
+            vto_failed: number;
+            /** Vto Pending */
+            vto_pending: number;
+            /** Average Completion Seconds */
+            average_completion_seconds?: number | null;
+            /** P50 Completion Seconds */
+            p50_completion_seconds?: number | null;
+            /** P95 Completion Seconds */
+            p95_completion_seconds?: number | null;
+            /** Product Impressions */
+            product_impressions: number;
+            /** Product Clicks */
+            product_clicks: number;
+            /** Product Ctr */
+            product_ctr?: number | null;
+            /** Usage Units */
+            usage_units?: string | null;
+            /** Estimated Cost */
+            estimated_cost?: string | null;
+            /** Invoiced Cost */
+            invoiced_cost?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /**
+             * Computed At
+             * Format: date-time
+             */
+            computed_at: string;
         };
         /**
          * DataType
@@ -9700,6 +10492,21 @@ export interface components {
              */
             verified_at: string;
         };
+        /** EngagementSummary */
+        EngagementSummary: {
+            /**
+             * Merchant Id
+             * Format: uuid
+             */
+            merchant_id: string;
+            reporting_window: components["schemas"]["ReportingWindow"];
+            /** Impressions */
+            impressions: number;
+            /** Product Clicks */
+            product_clicks: number;
+            /** Click Through Rate */
+            click_through_rate?: number | null;
+        };
         /** EnrichGarmentResponse */
         EnrichGarmentResponse: {
             /**
@@ -9970,6 +10777,58 @@ export interface components {
          * @enum {string}
          */
         ExploreType: "fashion" | "products" | "looks" | "collections" | "brands" | "styles" | "trends";
+        /** ExportCreateRequest */
+        ExportCreateRequest: {
+            /**
+             * Export Type
+             * @default overview
+             * @enum {string}
+             */
+            export_type: "overview" | "catalog" | "vto" | "usage" | "engagement";
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /**
+             * Timezone
+             * @default Asia/Kolkata
+             */
+            timezone: string;
+            /** Metrics */
+            metrics?: string[];
+        };
+        /** ExportStatusResponse */
+        ExportStatusResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Merchant Id
+             * Format: uuid
+             */
+            merchant_id: string;
+            /** Export Type */
+            export_type: string;
+            /** Status */
+            status: string;
+            /** Row Count */
+            row_count?: number | null;
+            /** Expires At */
+            expires_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /**
          * FashionArticleDetailTemplateSpecContract
          * @description F04: Fashion Article template specification (Section 9.35).
@@ -11308,6 +12167,24 @@ export interface components {
             /** Warning Messages */
             warning_messages?: string[];
         };
+        /** ImageStatusSummary */
+        ImageStatusSummary: {
+            /**
+             * Merchant Id
+             * Format: uuid
+             */
+            merchant_id: string;
+            /** Total Images */
+            total_images: number;
+            /** Ready Images */
+            ready_images: number;
+            /** Failed Images */
+            failed_images: number;
+            /** Pending Images */
+            pending_images: number;
+            /** Blocked Images */
+            blocked_images: number;
+        };
         /** ImageTakedownCreateRequest */
         ImageTakedownCreateRequest: {
             /** Reason Code */
@@ -11641,6 +12518,48 @@ export interface components {
             /** Error */
             error?: string | null;
         };
+        /** IngestionRunItem */
+        IngestionRunItem: {
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** Status */
+            status: string;
+            /** Fetched */
+            fetched: number;
+            /** Inserted */
+            inserted: number;
+            /** Updated */
+            updated: number;
+            /** Rejected */
+            rejected: number;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Finished At */
+            finished_at?: string | null;
+        };
+        /** IngestionSummary */
+        IngestionSummary: {
+            /**
+             * Merchant Id
+             * Format: uuid
+             */
+            merchant_id: string;
+            /** Runs */
+            runs: components["schemas"]["IngestionRunItem"][];
+            /** Total */
+            total: number;
+        };
         /**
          * InteractionInputMode
          * @description Input capabilities of the active client (Section 14.1 & 14.49).
@@ -11653,6 +12572,41 @@ export interface components {
          * @enum {string}
          */
         InteractionState: "rest" | "hover" | "focus" | "active" | "selected" | "disabled" | "loading" | "success" | "error" | "unavailable";
+        /** InviteMemberRequest */
+        InviteMemberRequest: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /**
+             * Role
+             * @default VIEWER
+             */
+            role: string;
+        };
+        /** InviteMemberResponse */
+        InviteMemberResponse: {
+            /**
+             * Invitation Id
+             * Format: uuid
+             */
+            invitation_id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Email Normalized */
+            email_normalized: string;
+            /** Status */
+            status: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
         /** JoinPilotRequest */
         JoinPilotRequest: {
             /**
@@ -12428,6 +13382,33 @@ export interface components {
          * @enum {string}
          */
         MediaType: "image" | "thumbnail" | "detail" | "lifestyle" | "model" | "video" | "view_360";
+        /** MemberResponse */
+        MemberResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Role */
+            role: string;
+            /** Status */
+            status: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** MerchantCreate */
         MerchantCreate: {
             /** Name */
@@ -12574,6 +13555,33 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** MerchantSettingsPatch */
+        MerchantSettingsPatch: {
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+        };
+        /** MerchantSummaryResponse */
+        MerchantSummaryResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Plan */
+            plan: string;
+            /** Config */
+            config?: {
+                [key: string]: unknown;
+            };
         };
         /** MerchantVerificationRequest */
         MerchantVerificationRequest: {
@@ -14233,6 +15241,30 @@ export interface components {
             /** @default ready */
             state: components["schemas"]["DetailState"];
         };
+        /** ProductDetailViewRequest */
+        ProductDetailViewRequest: {
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /** Widget Session Token */
+            widget_session_token?: string | null;
+            /**
+             * Merchant Offer Id
+             * Format: uuid
+             */
+            merchant_offer_id: string;
+            /** Surface */
+            surface: string;
+            /** Category */
+            category?: string | null;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+        };
         /** ProductFashionClassificationRequest */
         ProductFashionClassificationRequest: {
             /** Taxonomy Node Ids */
@@ -15620,6 +16652,24 @@ export interface components {
             selected_variants?: {
                 [key: string]: string;
             };
+        };
+        /** ReportingWindow */
+        ReportingWindow: {
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /**
+             * Timezone
+             * @default Asia/Kolkata
+             */
+            timezone: string;
         };
         /**
          * ResponsiveBreakpoint
@@ -17598,10 +18648,7 @@ export interface components {
          * @enum {string}
          */
         SourceErrorCode: "authentication" | "authorization" | "rate_limited" | "transient" | "timeout" | "not_found" | "invalid_request" | "cursor_expired" | "schema_changed" | "permission_revoked";
-        /**
-         * SourceHealthReport
-         * @description Health and operational telemetry for a catalog source.
-         */
+        /** SourceHealthReport */
         SourceHealthReport: {
             /** Source Slug */
             source_slug: string;
@@ -17950,6 +18997,15 @@ export interface components {
             /** Items */
             items?: components["schemas"]["SpecificationItemContract"][];
         };
+        /** StartSyncRequest */
+        StartSyncRequest: {
+            /**
+             * Mode
+             * @default FULL
+             * @enum {string}
+             */
+            mode: "FULL" | "INCREMENTAL";
+        };
         /**
          * StateTemplateSpecContract
          * @description M05: State or province level fashion canvas specification (Section 11.22).
@@ -18215,38 +19271,54 @@ export interface components {
          * @enum {string}
          */
         SuggestionType: "query" | "product" | "brand" | "style" | "trend" | "category";
-        /**
-         * SyncCheckpointResponse
-         * @description Schema representing durable checkpoint state for a source.
-         */
-        SyncCheckpointResponse: {
+        /** SupportTicketCreate */
+        SupportTicketCreate: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "catalog" | "ingestion" | "vto" | "billing" | "access" | "other";
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "low" | "medium" | "high" | "critical";
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Source Id */
+            source_id?: string | null;
+            /** Ingest Run Id */
+            ingest_run_id?: string | null;
+            /** Job Reference */
+            job_reference?: string | null;
+        };
+        /** SupportTicketResponse */
+        SupportTicketResponse: {
             /**
              * Id
              * Format: uuid
              */
             id: string;
             /**
-             * Source Id
+             * Merchant Id
              * Format: uuid
              */
-            source_id: string;
-            /** Checkpoint Type */
-            checkpoint_type: string;
-            /** Cursor Data */
-            cursor_data?: {
-                [key: string]: unknown;
-            } | null;
-            /** Watermark */
-            watermark?: string | null;
-            /** Provider Version */
-            provider_version?: string | null;
-            /** Last Success At */
-            last_success_at?: string | null;
+            merchant_id: string;
+            /** Category */
+            category: string;
+            /** Severity */
+            severity: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
             /**
-             * Updated At
+             * Created At
              * Format: date-time
              */
-            updated_at: string;
+            created_at: string;
         };
         /**
          * SyncRunResponse
@@ -18531,6 +19603,11 @@ export interface components {
          * @enum {string}
          */
         TaxonomyType: "category" | "subcategory" | "garment" | "style" | "fit" | "material" | "color" | "pattern" | "occasion" | "season" | "audience";
+        /** TenantActionReasonRequest */
+        TenantActionReasonRequest: {
+            /** Reason */
+            reason: string;
+        };
         /**
          * ThemeMode
          * @enum {string}
@@ -19105,6 +20182,11 @@ export interface components {
             /** Contexts */
             contexts?: string[] | null;
         };
+        /** UpdateMemberRoleRequest */
+        UpdateMemberRoleRequest: {
+            /** Role */
+            role: string;
+        };
         /** UpdatePreferencesRequest */
         UpdatePreferencesRequest: {
             /**
@@ -19346,6 +20428,28 @@ export interface components {
              * @default false
              */
             passed_all: boolean;
+        };
+        /** UsageCostSummary */
+        UsageCostSummary: {
+            /**
+             * Merchant Id
+             * Format: uuid
+             */
+            merchant_id: string;
+            reporting_window: components["schemas"]["ReportingWindow"];
+            /** Usage Units */
+            usage_units?: string | null;
+            /** Estimated Cost */
+            estimated_cost?: string | null;
+            /** Invoiced Cost */
+            invoiced_cost?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /**
+             * Allocation Status
+             * @enum {string}
+             */
+            allocation_status: "ALLOCATED" | "PARTIAL" | "UNAVAILABLE";
         };
         /** UserPhotoItem */
         UserPhotoItem: {
@@ -19753,6 +20857,33 @@ export interface components {
              */
             status_message: string;
         };
+        /** VtoAnalyticsSummary */
+        VtoAnalyticsSummary: {
+            /**
+             * Merchant Id
+             * Format: uuid
+             */
+            merchant_id: string;
+            reporting_window: components["schemas"]["ReportingWindow"];
+            /** Total Jobs */
+            total_jobs: number;
+            /** Successful Jobs */
+            successful_jobs: number;
+            /** Failed Jobs */
+            failed_jobs: number;
+            /** Pending Jobs */
+            pending_jobs: number;
+            /** Success Rate */
+            success_rate?: number | null;
+            /** Failure Rate */
+            failure_rate?: number | null;
+            /** Average Completion Seconds */
+            average_completion_seconds?: number | null;
+            /** P50 Completion Seconds */
+            p50_completion_seconds?: number | null;
+            /** P95 Completion Seconds */
+            p95_completion_seconds?: number | null;
+        };
         /** WardrobeItemView */
         WardrobeItemView: {
             /**
@@ -19784,6 +20915,38 @@ export interface components {
             saved_at: string;
             /** Image Url */
             image_url?: string | null;
+        };
+        /** WidgetImpressionRequest */
+        WidgetImpressionRequest: {
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /** Widget Session Token */
+            widget_session_token: string;
+            /**
+             * Merchant Offer Id
+             * Format: uuid
+             */
+            merchant_offer_id: string;
+            /** Placement */
+            placement: string;
+            /**
+             * Widget Version
+             * @default 2.0.0
+             */
+            widget_version: string;
+            /**
+             * Surface
+             * @default product_detail
+             */
+            surface: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
         };
         /**
          * WishlistItemContract
@@ -19898,11 +21061,74 @@ export interface components {
          * @enum {string}
          */
         database__models__catalog_operations__SyncMode: "INCREMENTAL" | "FULL" | "VALIDATION_ONLY";
+        /** SyncCheckpointResponse */
+        fashx__api__v1__merchant_commerce__SyncCheckpointResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Integration Id
+             * Format: uuid
+             */
+            integration_id: string;
+            /** Sync Mode */
+            sync_mode: string;
+            /** Status */
+            status: string;
+            /** Fetched Count */
+            fetched_count: number;
+            /** Accepted Count */
+            accepted_count: number;
+            /** Rejected Count */
+            rejected_count: number;
+            /** Failed Count */
+            failed_count: number;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+        };
         /**
          * SyncMode
          * @enum {string}
          */
         fashx__catalog__acquisition__contracts_v2__SyncMode: "full" | "incremental";
+        /**
+         * SyncCheckpointResponse
+         * @description Schema representing durable checkpoint state for a source.
+         */
+        fashx__catalog__acquisition__schemas__SyncCheckpointResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** Checkpoint Type */
+            checkpoint_type: string;
+            /** Cursor Data */
+            cursor_data?: {
+                [key: string]: unknown;
+            } | null;
+            /** Watermark */
+            watermark?: string | null;
+            /** Provider Version */
+            provider_version?: string | null;
+            /** Last Success At */
+            last_success_at?: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /**
          * AvailabilityStatus
          * @description Inventory and purchasable availability state for a product variant.
@@ -22696,7 +23922,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SyncCheckpointResponse"][];
+                    "application/json": components["schemas"]["fashx__catalog__acquisition__schemas__SyncCheckpointResponse"][];
                 };
             };
             /** @description Validation Error */
@@ -30931,6 +32157,1440 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_current_merchant_api_v1_merchant_me_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: {
+                "X-Tenant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantSummaryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_merchant_settings_api_v1_merchant_settings_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: {
+                "X-Tenant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_merchant_settings_api_v1_merchant_settings_patch: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: {
+                "X-Tenant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchantSettingsPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantSummaryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_merchant_members_api_v1_merchant_members_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: {
+                "X-Tenant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    invite_merchant_member_api_v1_merchant_members_invitations_post: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: {
+                "X-Tenant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteMemberRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteMemberResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_merchant_invitation_api_v1_merchant_members_invitations_accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptInvitationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_merchant_member_role_api_v1_merchant_members__membership_id__role_patch: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: {
+                "X-Tenant-ID"?: string | null;
+            };
+            path: {
+                membership_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMemberRoleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_merchant_member_api_v1_merchant_members__membership_id__delete: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: {
+                "X-Tenant-ID"?: string | null;
+            };
+            path: {
+                membership_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_merchant_usage_api_v1_merchant_usage_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: {
+                "X-Tenant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    platform_list_merchants_api_v1_platform_merchants_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantSummaryResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    platform_create_pending_merchant_api_v1_platform_merchants_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePendingMerchantRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantSummaryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    platform_get_merchant_api_v1_platform_merchants__tenant_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantSummaryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    platform_approve_merchant_api_v1_platform_merchants__tenant_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantSummaryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    platform_suspend_merchant_api_v1_platform_merchants__tenant_id__suspend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantActionReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantSummaryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    platform_reactivate_merchant_api_v1_platform_merchants__tenant_id__reactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantSummaryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    platform_close_merchant_api_v1_platform_merchants__tenant_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantActionReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantSummaryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dashboard_overview_api_v1_merchant_dashboard_overview_get: {
+        parameters: {
+            query: {
+                start_date: string;
+                end_date: string;
+                timezone?: string;
+            };
+            header?: {
+                "X-Merchant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dashboard_catalog_api_v1_merchant_dashboard_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Merchant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogStatusSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dashboard_ingestion_api_v1_merchant_dashboard_ingestion_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: {
+                "X-Merchant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngestionSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dashboard_images_api_v1_merchant_dashboard_images_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Merchant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageStatusSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dashboard_vto_api_v1_merchant_dashboard_vto_get: {
+        parameters: {
+            query: {
+                start_date: string;
+                end_date: string;
+                timezone?: string;
+            };
+            header?: {
+                "X-Merchant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VtoAnalyticsSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dashboard_engagement_api_v1_merchant_dashboard_engagement_get: {
+        parameters: {
+            query: {
+                start_date: string;
+                end_date: string;
+                timezone?: string;
+            };
+            header?: {
+                "X-Merchant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dashboard_usage_api_v1_merchant_dashboard_usage_get: {
+        parameters: {
+            query: {
+                start_date: string;
+                end_date: string;
+                timezone?: string;
+            };
+            header?: {
+                "X-Merchant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageCostSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_dashboard_export_api_v1_merchant_dashboard_exports_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Merchant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportStatusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dashboard_export_api_v1_merchant_dashboard_exports__export_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Merchant-ID"?: string | null;
+            };
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportStatusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_dashboard_export_api_v1_merchant_dashboard_exports__export_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Merchant-ID"?: string | null;
+            };
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dashboard_integrations_api_v1_merchant_dashboard_integrations_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Merchant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_support_tickets_api_v1_merchant_dashboard_support_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Merchant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportTicketResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_support_ticket_api_v1_merchant_dashboard_support_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Merchant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportTicketCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportTicketResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_merchant_analytics_summary_api_v1_merchant_analytics_summary_get: {
+        parameters: {
+            query: {
+                start_date: string;
+                end_date: string;
+                offer_id?: string | null;
+                tenant_id?: string | null;
+            };
+            header?: {
+                "X-Tenant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_merchant_analytics_funnel_api_v1_merchant_analytics_funnel_get: {
+        parameters: {
+            query: {
+                start_date: string;
+                end_date: string;
+                tenant_id?: string | null;
+            };
+            header?: {
+                "X-Tenant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_merchant_analytics_timeseries_api_v1_merchant_analytics_timeseries_get: {
+        parameters: {
+            query: {
+                start_date: string;
+                end_date: string;
+                tenant_id?: string | null;
+            };
+            header?: {
+                "X-Tenant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ingest_widget_impression_api_v1_merchant_analytics_events_impression_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WidgetImpressionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ingest_pdp_view_api_v1_merchant_analytics_events_pdp_view_post: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: {
+                "X-Tenant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductDetailViewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_commerce_connections_api_v1_merchant_commerce_connections_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Merchant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommerceConnectionResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_shopify_store_api_v1_merchant_commerce_shopify_connect_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Merchant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectShopifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommerceConnectionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_shopify_status_api_v1_merchant_commerce_shopify_status_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Merchant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommerceConnectionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_shopify_sync_api_v1_merchant_commerce_shopify_sync_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Merchant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartSyncRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["fashx__api__v1__merchant_commerce__SyncCheckpointResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disconnect_shopify_store_api_v1_merchant_commerce_shopify_connection_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Merchant-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    receive_product_webhook_api_v1_webhooks_shopify_products_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-shopify-hmac-sha256"?: string | null;
+                "x-shopify-shop-domain"?: string | null;
+                "x-shopify-topic"?: string | null;
+                "x-shopify-webhook-id"?: string | null;
+                "x-shopify-event-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    receive_inventory_webhook_api_v1_webhooks_shopify_inventory_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-shopify-hmac-sha256"?: string | null;
+                "x-shopify-shop-domain"?: string | null;
+                "x-shopify-topic"?: string | null;
+                "x-shopify-webhook-id"?: string | null;
+                "x-shopify-event-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    receive_app_webhook_api_v1_webhooks_shopify_app_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-shopify-hmac-sha256"?: string | null;
+                "x-shopify-shop-domain"?: string | null;
+                "x-shopify-topic"?: string | null;
+                "x-shopify-webhook-id"?: string | null;
+                "x-shopify-event-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

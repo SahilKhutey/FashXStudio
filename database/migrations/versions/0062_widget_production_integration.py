@@ -114,7 +114,7 @@ def upgrade() -> None:
     if op.get_bind().dialect.name == "postgresql":
         op.execute(
             sa.text(
-                "UPDATE widget_sessions SET token_hash = encode(digest(session_token, 'sha256'), 'hex') "
+                "UPDATE widget_sessions SET token_hash = encode(sha256(convert_to(session_token, 'UTF8')), 'hex') "
                 "WHERE token_hash IS NULL AND session_token IS NOT NULL"
             )
         )
