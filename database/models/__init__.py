@@ -120,6 +120,13 @@ from .commerce_feedback import (
     TryOnFeedback,
     WardrobeItem,
 )
+from .commerce_integration import (
+    CommerceConnectionStatus,
+    CommerceIntegration,
+    CommerceSyncCheckpoint,
+    ShopifyWebhookDelivery,
+    WebhookDeliveryStatus,
+)
 from .customization import (
     ComponentDefinitionRecord,
     ConfigurationMigrationRecord,
@@ -446,6 +453,11 @@ __all__ = [
     "MerchantTryOnUsage",
     "MerchantExport",
     "MerchantSupportTicket",
+    "CommerceConnectionStatus",
+    "WebhookDeliveryStatus",
+    "CommerceIntegration",
+    "CommerceSyncCheckpoint",
+    "ShopifyWebhookDelivery",
     "MerchantStatus",
     "MembershipStatus",
     "InvitationStatus",
