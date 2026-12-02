@@ -155,6 +155,7 @@ from .fit import (
 )
 from .identity import ConsentEvent, ConsentRecord, User, UserPhoto
 from .media import MediaObject, MediaUpload, UserMedia
+from .merchant_analytics import MerchantAnalyticsDaily, MerchantAnalyticsEvent
 from .merchant_audit import MerchantAuditEvent
 from .merchant_dashboard import (
     DashboardMembershipStatus,
@@ -444,6 +445,8 @@ __all__ = [
     "ShopperSavedProductRecord",
     "ShopperConsentRecord",
     "MerchantAuditEvent",
+    "MerchantAnalyticsEvent",
+    "MerchantAnalyticsDaily",
     "DashboardRole",
     "DashboardMembershipStatus",
     "ExportStatus",
