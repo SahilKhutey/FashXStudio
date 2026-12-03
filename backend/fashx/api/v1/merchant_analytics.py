@@ -4,7 +4,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from fashx.analytics.merchant.contracts import (
@@ -110,12 +110,26 @@ async def get_merchant_analytics_timeseries(
     }
 
 
+def _require_widget_session_header(
+    x_widget_session: str | None = Header(default=None, alias="X-Widget-Session"),
+    authorization: str | None = Header(default=None),
+) -> str | None:
+    if not x_widget_session and not authorization:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Widget session token required",
+        )
+    return x_widget_session
+
+
 @router.post("/events/impression", status_code=status.HTTP_202_ACCEPTED)
 async def ingest_widget_impression(
     payload: WidgetImpressionRequest,
+    widget_session_header: str | None = Depends(_require_widget_session_header),
     db: AsyncSession = Depends(get_db_session),
 ) -> dict[str, Any]:
-    session, tenant = await WidgetSessionService(db).resolve_session(payload.widget_session_token)
+    token = widget_session_header or payload.widget_session_token
+    session, tenant = await WidgetSessionService(db).resolve_session(token)
     pseudonym = make_session_pseudonym(b"fashx-widget-analytics", str(tenant.id), str(session.id))
     try:
         accepted = await insert_merchant_event(

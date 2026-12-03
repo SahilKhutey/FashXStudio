@@ -140,7 +140,7 @@ def test_commerce_and_webhook_routes_are_mounted() -> None:
         "/api/v1/merchant/commerce/shopify/sync",
         "/api/v1/merchant/commerce/shopify/connection",
         "/api/v1/webhooks/shopify/products",
-        "/api/v1/webhooks/shopify/inventory",
+        "/api/v1/webhooks/shopify/stock-levels",
         "/api/v1/webhooks/shopify/app",
     ):
         assert expected in paths

@@ -107,7 +107,7 @@ async def receive_product_webhook(
     )
 
 
-@router.post("/inventory")
+@router.post("/stock-levels")
 async def receive_inventory_webhook(
     request: Request,
     x_shopify_hmac_sha256: str | None = Header(default=None),

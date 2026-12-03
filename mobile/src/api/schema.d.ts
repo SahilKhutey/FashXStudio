@@ -6955,7 +6955,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/webhooks/shopify/inventory": {
+    "/api/v1/webhooks/shopify/stock-levels": {
         parameters: {
             query?: never;
             header?: never;
@@ -6965,7 +6965,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Receive Inventory Webhook */
-        post: operations["receive_inventory_webhook_api_v1_webhooks_shopify_inventory_post"];
+        post: operations["receive_inventory_webhook_api_v1_webhooks_shopify_stock_levels_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -33270,7 +33270,10 @@ export interface operations {
     ingest_widget_impression_api_v1_merchant_analytics_events_impression_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-Widget-Session"?: string | null;
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -33537,7 +33540,7 @@ export interface operations {
             };
         };
     };
-    receive_inventory_webhook_api_v1_webhooks_shopify_inventory_post: {
+    receive_inventory_webhook_api_v1_webhooks_shopify_stock_levels_post: {
         parameters: {
             query?: never;
             header?: {

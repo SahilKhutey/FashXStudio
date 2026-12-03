@@ -4,6 +4,7 @@ import uuid
 from collections.abc import AsyncIterator
 
 import pytest
+from fastapi import Header
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -12,6 +13,7 @@ from database.models.catalog import (
     Merchant,
     MerchantProduct,
 )
+from fashx.catalog.operations.router import get_current_merchant_id
 from fashx.core.database import get_db_session
 from fashx.main import app
 from fashx.security.deps import Principal, get_principal
@@ -27,13 +29,24 @@ def override_db(session_factory: async_sessionmaker[AsyncSession]):
                 await session.rollback()
                 raise
 
+    async def _get_test_merchant_id(
+        x_merchant_id: str = Header(..., alias="X-Merchant-ID"),
+    ) -> uuid.UUID:
+        return uuid.UUID(x_merchant_id)
+
     prev = app.dependency_overrides.get(get_db_session)
+    prev_merchant = app.dependency_overrides.get(get_current_merchant_id)
     app.dependency_overrides[get_db_session] = _get_test_session
+    app.dependency_overrides[get_current_merchant_id] = _get_test_merchant_id
     yield
     if prev is not None:
         app.dependency_overrides[get_db_session] = prev
     else:
         app.dependency_overrides.pop(get_db_session, None)
+    if prev_merchant is not None:
+        app.dependency_overrides[get_current_merchant_id] = prev_merchant
+    else:
+        app.dependency_overrides.pop(get_current_merchant_id, None)
 
 
 @pytest.fixture
