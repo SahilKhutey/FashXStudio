@@ -254,8 +254,8 @@ class MerchantInvitation(Base, UUIDPrimaryKeyMixin):
     status: Mapped[str] = mapped_column(
         String(20), default=InvitationStatus.PENDING.value, nullable=False
     )
-    invited_by: Mapped[UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    invited_by: Mapped[UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     accepted_by: Mapped[UUID | None] = mapped_column(

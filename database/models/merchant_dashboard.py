@@ -150,8 +150,8 @@ class MerchantExport(Base, UUIDPrimaryKeyMixin):
     merchant_id: Mapped[UUID] = mapped_column(
         ForeignKey("merchants.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    requested_by: Mapped[UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    requested_by: Mapped[UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     export_type: Mapped[str] = mapped_column(String(64), nullable=False)
     status: Mapped[str] = mapped_column(
@@ -181,8 +181,8 @@ class MerchantSupportTicket(Base, UUIDPrimaryKeyMixin):
     merchant_id: Mapped[UUID] = mapped_column(
         ForeignKey("merchants.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    created_by: Mapped[UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    created_by: Mapped[UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     category: Mapped[str] = mapped_column(String(32), nullable=False)
     severity: Mapped[str] = mapped_column(String(16), nullable=False)

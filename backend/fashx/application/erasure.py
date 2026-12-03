@@ -79,6 +79,9 @@ CORE_AUTH: list[str] = [
 ANONYMIZE_TABLES: list[str] = [
     "domain_events",
     "pilot_invites",
+    "merchant_invitations",
+    "merchant_exports",
+    "merchant_support_tickets",
 ]
 
 # Minimal pseudonymous tombstones to prevent resurrection on backup restore (Rule 9.8)
@@ -90,6 +93,9 @@ RETAINED_MINIMAL: list[str] = [
 # Tables whose user foreign-key column is named differently from "user_id"
 USER_ID_COLUMN_OVERRIDES: dict[str, str] = {
     "tryon_result_cache": "owner_user_id",
+    "merchant_invitations": "invited_by",
+    "merchant_exports": "requested_by",
+    "merchant_support_tickets": "created_by",
 }
 
 
@@ -286,10 +292,12 @@ async def erase_account(
             counts.update(bio_res.get("counts", {}))
 
             # 2. Anonymize event logs
+            # 2. Anonymize audit / invite / merchant log tables
             for tbl in ANONYMIZE_TABLES:
+                user_col = USER_ID_COLUMN_OVERRIDES.get(tbl, "user_id")
                 await _exec(
                     session,
-                    f'UPDATE "{tbl}" SET user_id = NULL WHERE user_id = :uid',
+                    f'UPDATE "{tbl}" SET {user_col} = NULL WHERE {user_col} = :uid',
                     user_id,
                     tbl,
                     counts,

@@ -204,8 +204,8 @@ def upgrade() -> None:
         sa.Column(
             "requested_by",
             pg.UUID(as_uuid=True),
-            sa.ForeignKey("users.id", ondelete="RESTRICT"),
-            nullable=False,
+            sa.ForeignKey("users.id", ondelete="SET NULL"),
+            nullable=True,
         ),
         sa.Column("export_type", sa.String(64), nullable=False),
         sa.Column("status", sa.String(24), nullable=False, server_default="QUEUED"),
@@ -250,8 +250,8 @@ def upgrade() -> None:
         sa.Column(
             "created_by",
             pg.UUID(as_uuid=True),
-            sa.ForeignKey("users.id", ondelete="RESTRICT"),
-            nullable=False,
+            sa.ForeignKey("users.id", ondelete="SET NULL"),
+            nullable=True,
         ),
         sa.Column("category", sa.String(32), nullable=False),
         sa.Column("severity", sa.String(16), nullable=False),
