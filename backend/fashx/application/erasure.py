@@ -49,6 +49,7 @@ ACCOUNT_TABLES: list[str] = [
     "pilot_feedback",
     "experiment_exposures",
     "tenant_members",
+    "merchant_memberships",
     "auth_sessions",
     "identity_accounts",
     "shopper_profiles",
