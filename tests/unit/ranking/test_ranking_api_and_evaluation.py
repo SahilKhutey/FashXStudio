@@ -31,7 +31,7 @@ def _build_test_client(store: InMemoryRankingStore, user_id: str) -> TestClient:
     app = FastAPI()
     svc = PersonalizedRankingService(taxonomy=_make_taxonomy(), cache=RankingCache())
     app.dependency_overrides[get_principal] = lambda: Principal(
-        user_id=user_id, issuer="test", subject=user_id, scopes=["read", "write"]
+        user_id=user_id, subject=user_id
     )
     app.dependency_overrides[get_ranking_store] = lambda: store
     app.dependency_overrides[get_ranking_service] = lambda: svc
