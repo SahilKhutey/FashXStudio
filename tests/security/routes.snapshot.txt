@@ -107,6 +107,9 @@ GET /api/v1/merchant/sources/{source_id}/schedule
 GET /api/v1/merchant/sources/{source_id}/status
 GET /api/v1/merchant/usage
 GET /api/v1/onboarding/style-quiz
+GET /api/v1/pilot/admin/definitions
+GET /api/v1/pilot/admin/readiness
+GET /api/v1/pilot/admin/summary
 GET /api/v1/pilot/surveys/pending
 GET /api/v1/platform/merchants
 GET /api/v1/platform/merchants/{tenant_id}
