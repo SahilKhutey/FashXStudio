@@ -1,0 +1,10 @@
+{
+  "status": "NOT_EXECUTED",
+  "analysis_version": "12.6.v1",
+  "source_snapshot_id": null,
+  "raw_events": 0,
+  "duplicate_events_excluded": 0,
+  "internal_or_test_excluded": 0,
+  "unknown_population_quarantined": 0,
+  "real_pilot_events": 0
+}
