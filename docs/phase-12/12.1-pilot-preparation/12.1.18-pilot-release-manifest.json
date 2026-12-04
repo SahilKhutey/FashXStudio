@@ -1,0 +1,30 @@
+{
+  "phase": "12.1",
+  "title": "Closed Pilot Release Manifest",
+  "status": "HOLD",
+  "live_pilot_authorized": false,
+  "baseline_branch": "feat/phase04.5-photo-upload",
+  "baseline_commit_sha": "8fe9b3e78a2baa6f14b1a041c37894fdb461ccf1",
+  "alembic_head": "0065_phase10_merchant_analytics",
+  "release_gates": {
+    "source_of_truth": "docs/release/gates.md",
+    "G1": "NOT_MEASURED",
+    "G2": "NOT_MEASURED",
+    "G3": "NOT_MEASURED",
+    "G4": "NOT_MEASURED",
+    "G5": "NOT_MEASURED",
+    "G6": "NOT_MEASURED"
+  },
+  "merchant": {
+    "selection_status": "PENDING",
+    "authorization_status": "PENDING",
+    "feed_validation_status": "NOT_VERIFIED",
+    "staging_acceptance_status": "NOT_VERIFIED"
+  },
+  "builds": {
+    "backend_image_digest": null,
+    "worker_image_digest": null,
+    "android_pilot_build_id": null,
+    "ios_pilot_build_id": null
+  }
+}
