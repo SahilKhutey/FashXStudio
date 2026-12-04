@@ -120,6 +120,13 @@ from .commerce_feedback import (
     TryOnFeedback,
     WardrobeItem,
 )
+from .commerce_integration import (
+    CommerceConnectionStatus,
+    CommerceIntegration,
+    CommerceSyncCheckpoint,
+    ShopifyWebhookDelivery,
+    WebhookDeliveryStatus,
+)
 from .customization import (
     ComponentDefinitionRecord,
     ConfigurationMigrationRecord,
@@ -132,6 +139,14 @@ from .erasure import ErasureTombstone
 from .experiment import ExperimentExposure
 from .feature_flags import FeatureFlag
 from .feed import FeedImpression, FeedSignal
+from .feedback import (
+    FeedbackEventRecord,
+    FeedbackOutboxRecord,
+    FeedbackProcessingRecord,
+    ShopperConsentRecord,
+    ShopperProductReactionRecord,
+    ShopperSavedProductRecord,
+)
 from .fit import (
     FitEvaluationCaseRecord,
     FitEvaluationRunRecord,
@@ -140,6 +155,19 @@ from .fit import (
 )
 from .identity import ConsentEvent, ConsentRecord, User, UserPhoto
 from .media import MediaObject, MediaUpload, UserMedia
+from .merchant_analytics import MerchantAnalyticsDaily, MerchantAnalyticsEvent
+from .merchant_audit import MerchantAuditEvent
+from .merchant_dashboard import (
+    DashboardMembershipStatus,
+    DashboardRole,
+    ExportStatus,
+    MerchantAnalyticsAttribution,
+    MerchantExport,
+    MerchantMembership,
+    MerchantSupportTicket,
+    MerchantTryOnUsage,
+    SupportTicketStatus,
+)
 from .operations import IdempotencyRecord, OutboxMessageRecord, WorkerDeadLetter
 from .pilot import (
     PilotFeedback,
@@ -163,6 +191,12 @@ from .profile import (
     UserPreference,
     UserStyleProfile,
 )
+from .ranking import (
+    ProductFeedbackRecord,
+    RankingEvaluationRunRecord,
+    RankingEventRecord,
+    RankingPreferenceRecord,
+)
 from .size_charts import (
     InventorySnapshotRecord,
     MeasurementFieldDefinitionRecord,
@@ -175,13 +209,26 @@ from .size_charts import (
     SizeSystemDefinitionRecord,
 )
 from .tenant import (
+    InvitationStatus,
+    MembershipStatus,
+    MerchantInvitation,
+    MerchantPermissionDef,
+    MerchantRole,
+    MerchantRolePermission,
+    MerchantStatus,
     Tenant,
     TenantDomain,
     TenantKey,
     TenantMember,
     TenantProduct,
     TenantUsage,
+    WidgetAnalyticsEvent,
+    WidgetConfig,
+    WidgetConfigStatus,
     WidgetSession,
+    WidgetSessionStatus,
+    WidgetUploadReservation,
+    WidgetUploadStatus,
 )
 from .tryon import (
     FitRecommendation,
@@ -387,4 +434,51 @@ __all__ = [
     "FitRecommendationCandidateRecord",
     "FitEvaluationCaseRecord",
     "FitEvaluationRunRecord",
+    "ProductFeedbackRecord",
+    "RankingPreferenceRecord",
+    "RankingEventRecord",
+    "RankingEvaluationRunRecord",
+    "FeedbackEventRecord",
+    "FeedbackProcessingRecord",
+    "FeedbackOutboxRecord",
+    "ShopperProductReactionRecord",
+    "ShopperSavedProductRecord",
+    "ShopperConsentRecord",
+    "MerchantAuditEvent",
+    "MerchantAnalyticsEvent",
+    "MerchantAnalyticsDaily",
+    "DashboardRole",
+    "DashboardMembershipStatus",
+    "ExportStatus",
+    "SupportTicketStatus",
+    "MerchantMembership",
+    "MerchantAnalyticsAttribution",
+    "MerchantTryOnUsage",
+    "MerchantExport",
+    "MerchantSupportTicket",
+    "CommerceConnectionStatus",
+    "WebhookDeliveryStatus",
+    "CommerceIntegration",
+    "CommerceSyncCheckpoint",
+    "ShopifyWebhookDelivery",
+    "MerchantStatus",
+    "MembershipStatus",
+    "InvitationStatus",
+    "MerchantRole",
+    "MerchantPermissionDef",
+    "MerchantRolePermission",
+    "MerchantInvitation",
+    "Tenant",
+    "TenantDomain",
+    "TenantKey",
+    "TenantProduct",
+    "TenantMember",
+    "WidgetSession",
+    "WidgetConfig",
+    "WidgetConfigStatus",
+    "WidgetSessionStatus",
+    "WidgetUploadReservation",
+    "WidgetUploadStatus",
+    "WidgetAnalyticsEvent",
+    "TenantUsage",
 ]

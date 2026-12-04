@@ -32,6 +32,7 @@ class TryOnJob(Base, UUIDPrimaryKeyMixin):
         Index("ix_tryon_jobs_prov_job", "provider", "provider_job_id"),
         Index("ix_tryon_jobs_recovery", "status", "next_retry_at", "lease_expires_at"),
         Index("ix_tryon_jobs_stale", "status", "heartbeat_at"),
+        Index("ix_tryon_jobs_merchant_created", "merchant_id", "created_at"),
         UniqueConstraint("user_id", "idempotency_key", name="uq_tryon_user_idempotency"),
         UniqueConstraint("artifact_key", name="uq_tryon_jobs_artifact_key"),
     )
@@ -39,6 +40,12 @@ class TryOnJob(Base, UUIDPrimaryKeyMixin):
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     garment_id: Mapped[UUID] = mapped_column(
         ForeignKey("canonical_garments.id", ondelete="CASCADE")
+    )
+    merchant_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("merchants.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    merchant_offer_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("merchant_offers.id", ondelete="SET NULL"), nullable=True, index=True
     )
     profile_photo_id: Mapped[UUID] = mapped_column(ForeignKey("user_photos.id", ondelete="CASCADE"))
     idempotency_key: Mapped[str] = mapped_column(String(255), nullable=False)

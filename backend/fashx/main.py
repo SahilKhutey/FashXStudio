@@ -82,8 +82,11 @@ def create_app(settings: Any | None = None) -> FastAPI:
 
     install_exception_handlers(app)
     from fashx.account.router import router as account_router
+    from fashx.api.v1.feedback import router as feedback_router
     from fashx.api.v1.me import router as me_router
     from fashx.api.v1.onboarding import router as onboarding_router
+    from fashx.api.v1.ranking import admin_router as ranking_admin_router
+    from fashx.api.v1.ranking import router as ranking_router
     from fashx.catalog.admin_router import router as admin_catalog_router
     from fashx.catalog.customer_router import customer_garment_router
     from fashx.catalog.errors import (
@@ -132,6 +135,11 @@ def create_app(settings: Any | None = None) -> FastAPI:
     app.include_router(
         recommendation_router, prefix="/api/v1", dependencies=[Depends(get_principal)]
     )
+    app.include_router(ranking_router, prefix="/api/v1", dependencies=[Depends(get_principal)])
+    app.include_router(feedback_router, prefix="/api/v1", dependencies=[Depends(get_principal)])
+    app.include_router(
+        ranking_admin_router, prefix="/api/v1", dependencies=[Depends(require_role("admin"))]
+    )
     app.include_router(feed_router, prefix="/api/v1", dependencies=[Depends(get_principal)])
     app.include_router(tryon_router, prefix="/api/v1", dependencies=[Depends(get_principal)])
     app.include_router(
@@ -153,6 +161,28 @@ def create_app(settings: Any | None = None) -> FastAPI:
 
     app.include_router(pilot_router, prefix="/api/v1", dependencies=[Depends(get_principal)])
     app.include_router(pilot_router, dependencies=[Depends(get_principal)])
+
+    from fashx.b2b.tenants.router import (
+        merchant_router as b2b_merchant_tenant_router,
+    )
+    from fashx.b2b.tenants.router import (
+        platform_router as b2b_platform_merchant_router,
+    )
+
+    app.include_router(b2b_merchant_tenant_router, prefix="/api/v1")
+    app.include_router(b2b_platform_merchant_router, prefix="/api/v1")
+
+    from fashx.merchant_dashboard.router import router as merchant_dashboard_router
+
+    app.include_router(merchant_dashboard_router, prefix="/api/v1")
+
+    from fashx.api.v1.merchant_analytics import router as merchant_analytics_router
+    from fashx.api.v1.merchant_commerce import router as merchant_commerce_router
+    from fashx.api.v1.shopify_webhooks import router as shopify_webhooks_router
+
+    app.include_router(merchant_analytics_router, prefix="/api/v1")
+    app.include_router(merchant_commerce_router, prefix="/api/v1")
+    app.include_router(shopify_webhooks_router, prefix="/api/v1")
 
     if settings.enable_b2b:
         from fashx.b2b.dashboard import router as b2b_merchant_router

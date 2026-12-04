@@ -1,16 +1,28 @@
-"""B2B Merchant Portal and Analytics endpoints (/merchant)."""
+"""B2B Merchant Portal and Analytics endpoints (/merchant) scoped by MerchantContext."""
+
+from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Header, HTTPException, status
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from fashx.security.errors import unauthorized
+from database.models.tenant import TenantProduct, TenantUsage
+from fashx.core.database import get_db_session
+
+from .auth.context import MerchantContext
+from .auth.dependencies import require_merchant_permission
+from .auth.permissions import MerchantPermission
+from .tenants.service import MerchantTenantService
 
 router = APIRouter(prefix="/merchant", tags=["B2B Merchant Portal"])
 
 
 class MerchantProductPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     external_product_id: str
     title: str
     handle: str
@@ -21,69 +33,73 @@ class MerchantProductPayload(BaseModel):
 
 @router.get("/dashboard")
 async def get_merchant_dashboard(
-    x_fashx_key: str | None = Header(None, alias="X-FashX-Key"),
+    context: MerchantContext = Depends(
+        require_merchant_permission(MerchantPermission.ANALYTICS_READ)
+    ),
+    db: AsyncSession = Depends(get_db_session),
 ) -> dict[str, Any]:
-    """Retrieve operational dashboard summary and return-reduction ROI for merchant."""
-    # Validate merchant authentication
-    if not x_fashx_key:
-        raise unauthorized("Missing X-FashX-Key merchant authentication header.")
+    """Retrieve tenant-scoped dashboard summary from persisted tenant & usage records."""
+    tenant = await MerchantTenantService(db).get_tenant(context.tenant_id)
+    active_products = int(
+        (
+            await db.execute(
+                select(func.count(TenantProduct.id)).where(
+                    TenantProduct.tenant_id == context.tenant_id,
+                    TenantProduct.is_active.is_(True),
+                )
+            )
+        ).scalar_one()
+        or 0
+    )
+    usage_rows = (
+        await db.execute(
+            select(TenantUsage)
+            .where(TenantUsage.tenant_id == context.tenant_id)
+            .order_by(TenantUsage.billing_period.desc())
+        )
+    ).scalars().all()
+    latest_usage = usage_rows[0] if usage_rows else None
 
     return {
-        "tenant_name": "House of Indya",
-        "slug": "house-of-indya",
-        "plan": "pilot",
-        "status": "active",
+        "tenant_id": str(tenant.id),
+        "tenant_name": tenant.name,
+        "slug": tenant.slug,
+        "plan": tenant.plan,
+        "status": tenant.status,
         "summary": {
-            "active_products": 142,
-            "sessions_30d": 4820,
-            "tryon_generations_30d": 6140,
-            "measured_return_rate_baseline": 31.2,
-            "measured_return_rate_with_fit": 27.8,
-            "return_reduction_pts": 3.4,
-            "estimated_returns_prevented": 614,
-            "estimated_cost_savings_inr": 214900.0,  # 614 * ₹350 reverse logistics loss
-        },
-        "quota": {
-            "monthly_quota": 7500,
-            "used": 6140,
-            "remaining": 1360,
-            "billing_period": "2026-10",
-        },
-        "dpdp_status": {
-            "processor_mode": "ephemeral_24h",
-            "unpurged_artifacts_over_24h": 0,
-            "status": "compliant",
+            "active_products": active_products,
+            "sessions_period": latest_usage.session_count if latest_usage else 0,
+            "tryon_generations_period": latest_usage.tryon_count if latest_usage else 0,
+            "billing_period": latest_usage.billing_period if latest_usage else None,
         },
     }
 
 
 @router.get("/analytics")
 async def get_merchant_analytics(
-    x_fashx_key: str | None = Header(None, alias="X-FashX-Key"),
+    context: MerchantContext = Depends(
+        require_merchant_permission(MerchantPermission.ANALYTICS_READ)
+    ),
+    db: AsyncSession = Depends(get_db_session),
 ) -> dict[str, Any]:
-    """Retrieve detailed shopper conversion funnel and size selection metrics."""
-    if not x_fashx_key:
-        raise unauthorized("Missing X-FashX-Key header.")
-
+    """Retrieve tenant-scoped usage metrics across billing periods."""
+    usage_rows = (
+        await db.execute(
+            select(TenantUsage)
+            .where(TenantUsage.tenant_id == context.tenant_id)
+            .order_by(TenantUsage.billing_period.desc())
+        )
+    ).scalars().all()
     return {
-        "funnel": {
-            "pdp_impressions": 32400,
-            "modal_opens": 4820,
-            "modal_open_rate_pct": 14.88,
-            "photo_uploads": 3890,
-            "upload_rate_pct": 80.71,
-            "tryons_rendered": 6140,
-            "add_to_cart_with_recommended_size": 1940,
-            "conversion_lift_pct": 21.4,
-        },
-        "categories": {
-            "kurtas": {"share_pct": 54.0, "return_reduction_pts": 3.8},
-            "sarees": {"share_pct": 28.0, "return_reduction_pts": 3.1},
-            "lehengas": {"share_pct": 18.0, "return_reduction_pts": 2.9},
-        },
-        "top_fit_issues_detected": [
-            {"issue": "Bust tightness on standard M", "frequency_pct": 34.2},
-            {"issue": "Waist ease discrepancy in flared skirts", "frequency_pct": 22.8},
+        "tenant_id": str(context.tenant_id),
+        "periods": [
+            {
+                "billing_period": row.billing_period,
+                "sessions": row.session_count,
+                "tryons": row.tryon_count,
+                "cost_inr": row.cost_inr,
+            }
+            for row in usage_rows
         ],
     }
 
@@ -91,21 +107,54 @@ async def get_merchant_analytics(
 @router.post("/products")
 async def sync_merchant_product(
     payload: MerchantProductPayload | None = None,
-    x_fashx_key: str | None = Header(None, alias="X-FashX-Key"),
+    context: MerchantContext = Depends(
+        require_merchant_permission(MerchantPermission.CATALOG_PRODUCT_UPDATE)
+    ),
+    db: AsyncSession = Depends(get_db_session),
 ) -> dict[str, Any]:
-    """Sync or register a product from merchant catalog for fit processing."""
-    if not x_fashx_key:
-        raise unauthorized("Missing X-FashX-Key header.")
+    """Upsert a tenant-scoped product record."""
     if payload is None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Missing product payload.",
         )
 
+    existing = (
+        await db.execute(
+            select(TenantProduct).where(
+                TenantProduct.tenant_id == context.tenant_id,
+                TenantProduct.external_product_id == payload.external_product_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if existing is None:
+        product = TenantProduct(
+            tenant_id=context.tenant_id,
+            external_product_id=payload.external_product_id,
+            title=payload.title,
+            handle=payload.handle,
+            category=payload.category,
+            image_url=payload.image_url,
+            size_chart=payload.size_chart,
+            is_active=True,
+        )
+        db.add(product)
+    else:
+        existing.title = payload.title
+        existing.handle = payload.handle
+        existing.category = payload.category
+        existing.image_url = payload.image_url
+        existing.size_chart = payload.size_chart
+        existing.is_active = True
+        product = existing
+
+    await db.commit()
+    await db.refresh(product)
     return {
+        "id": str(product.id),
+        "tenant_id": str(product.tenant_id),
         "status": "synced",
-        "external_product_id": payload.external_product_id,
-        "title": payload.title,
-        "category": payload.category,
-        "ready_for_tryon": True,
+        "external_product_id": product.external_product_id,
+        "title": product.title,
+        "category": product.category,
     }

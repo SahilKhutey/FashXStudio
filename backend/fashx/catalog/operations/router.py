@@ -52,25 +52,72 @@ from fashx.security.deps import Principal, get_principal, require_role
 router = APIRouter()
 
 
-def get_current_merchant_id(
+async def get_current_merchant_id(
     x_merchant_id: str | None = Header(None, alias="X-Merchant-ID"),
     principal: Principal = Depends(get_principal),
+    session: AsyncSession = Depends(get_db_session),
 ) -> UUID:
+    """Resolve merchant_id from verified MerchantMembership (or explicit admin selector)."""
+    from sqlalchemy import select
+
+    from database.models.merchant_dashboard import (
+        DashboardMembershipStatus,
+        MerchantMembership,
+    )
+
+    if not principal.user_id:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authenticated user required.",
+        )
+
     if x_merchant_id:
         try:
-            return UUID(x_merchant_id)
-        except ValueError:
+            selected_id = UUID(x_merchant_id)
+        except ValueError as exc:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid X-Merchant-ID header format: {x_merchant_id}",
+                detail="Invalid X-Merchant-ID header format",
+            ) from exc
+
+        if principal.is_admin:
+            return selected_id
+
+        membership = (
+            await session.execute(
+                select(MerchantMembership).where(
+                    MerchantMembership.merchant_id == selected_id,
+                    MerchantMembership.user_id == UUID(principal.user_id),
+                    MerchantMembership.status == DashboardMembershipStatus.ACTIVE.value,
+                )
             )
-    try:
-        return UUID(principal.user_id)
-    except Exception:
+        ).scalar_one_or_none()
+        if membership is None:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="MERCHANT_ACCESS_DENIED",
+            )
+        return membership.merchant_id
+
+    memberships = (
+        await session.execute(
+            select(MerchantMembership).where(
+                MerchantMembership.user_id == UUID(principal.user_id),
+                MerchantMembership.status == DashboardMembershipStatus.ACTIVE.value,
+            )
+        )
+    ).scalars().all()
+    if len(memberships) == 1:
+        return memberships[0].merchant_id
+    if len(memberships) > 1:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Merchant identity not identified. Provide X-Merchant-ID header.",
+            detail="Multiple merchant memberships found. Provide X-Merchant-ID header.",
         )
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="MERCHANT_ACCESS_DENIED",
+    )
 
 
 # ============================================================================

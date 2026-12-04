@@ -1330,7 +1330,7 @@
             "in": "path",
             "required": true,
             "schema": {
-              "$ref": "#/components/schemas/ConsentPurpose"
+              "$ref": "#/components/schemas/fashx__profile__fit_schemas__ConsentPurpose"
             }
           }
         ],
@@ -6532,6 +6532,856 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RecordExclusionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ranking/products": {
+      "post": {
+        "tags": [
+          "ranking"
+        ],
+        "summary": "Rank Products",
+        "description": "Return personalized (or baseline) ranked eligible products for the authenticated shopper.",
+        "operationId": "rank_products_api_v1_ranking_products_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RankingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RankedProductsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ranking/config": {
+      "get": {
+        "tags": [
+          "ranking"
+        ],
+        "summary": "Get Ranking Configuration",
+        "description": "Read active versioned ranking configuration and weights.",
+        "operationId": "get_ranking_configuration_api_v1_ranking_config_get",
+        "parameters": [
+          {
+            "name": "ranking_version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "personalized-v1",
+              "title": "Ranking Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RankingConfigResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/{product_id}/feedback": {
+      "post": {
+        "tags": [
+          "ranking"
+        ],
+        "summary": "Submit Product Feedback",
+        "description": "Submit explicit product feedback for the authenticated shopper.",
+        "operationId": "submit_product_feedback_api_v1_products__product_id__feedback_post",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductFeedbackCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductFeedbackResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "ranking"
+        ],
+        "summary": "Get Product Feedback",
+        "description": "Retrieve explicit feedback submitted by the authenticated shopper for a product.",
+        "operationId": "get_product_feedback_api_v1_products__product_id__feedback_get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductFeedbackResponse"
+                  },
+                  "title": "Response Get Product Feedback Api V1 Products  Product Id  Feedback Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ranking"
+        ],
+        "summary": "Delete Product Feedback",
+        "description": "Withdraw explicit product feedback for the authenticated shopper.",
+        "operationId": "delete_product_feedback_api_v1_products__product_id__feedback_delete",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Delete Product Feedback Api V1 Products  Product Id  Feedback Delete"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shopper/preferences": {
+      "get": {
+        "tags": [
+          "ranking"
+        ],
+        "summary": "Get Shopper Ranking Preferences",
+        "description": "Retrieve the authenticated shopper's ranking preferences.",
+        "operationId": "get_shopper_ranking_preferences_api_v1_shopper_preferences_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopperRankingPreferencesResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "feedback-loop"
+        ],
+        "summary": "Reset Personalization Preferences",
+        "description": "Clear shopper personalization projections and invalidate ranking cache.",
+        "operationId": "reset_personalization_preferences_api_v1_shopper_preferences_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Reset Personalization Preferences Api V1 Shopper Preferences Delete"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "ranking"
+        ],
+        "summary": "Update Shopper Ranking Preferences",
+        "description": "Update the authenticated shopper's ranking preferences and invalidate cache.",
+        "operationId": "update_shopper_ranking_preferences_api_v1_shopper_preferences_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopperRankingPreferencesUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopperRankingPreferencesResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/{product_id}/reaction": {
+      "put": {
+        "tags": [
+          "feedback-loop"
+        ],
+        "summary": "Set Product Reaction",
+        "description": "Set the shopper's current reaction (LIKE, DISLIKE, NONE) idempotently.",
+        "operationId": "set_product_reaction_api_v1_products__product_id__reaction_put",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReactionUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReactionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "feedback-loop"
+        ],
+        "summary": "Get Product Reaction",
+        "description": "Retrieve the authenticated shopper's current reaction for a product.",
+        "operationId": "get_product_reaction_api_v1_products__product_id__reaction_get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReactionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/{product_id}/saved": {
+      "put": {
+        "tags": [
+          "feedback-loop"
+        ],
+        "summary": "Save Product",
+        "description": "Save a product idempotently for the authenticated shopper.",
+        "operationId": "save_product_api_v1_products__product_id__saved_put",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveProductRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedProductResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "feedback-loop"
+        ],
+        "summary": "Unsave Product",
+        "description": "Remove saved state for a product idempotently.",
+        "operationId": "unsave_product_api_v1_products__product_id__saved_delete",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedProductResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "feedback-loop"
+        ],
+        "summary": "Get Saved Product",
+        "description": "Read current saved state for a product.",
+        "operationId": "get_saved_product_api_v1_products__product_id__saved_get",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedProductResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/feedback/events": {
+      "post": {
+        "tags": [
+          "feedback-loop"
+        ],
+        "summary": "Submit Feedback Event",
+        "description": "Ingest a feedback or interaction event with idempotency and consent checks.",
+        "operationId": "submit_feedback_event_api_v1_feedback_events_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackEventRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackEventResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tryon/jobs/{job_id}/feedback": {
+      "post": {
+        "tags": [
+          "feedback-loop"
+        ],
+        "summary": "Submit Vto Quality Feedback",
+        "description": "Submit VTO visual quality feedback without polluting product preference.",
+        "operationId": "submit_vto_quality_feedback_api_v1_tryon_jobs__job_id__feedback_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VTOQualityFeedbackRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VTOQualityFeedbackResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/merchant-offers/{offer_id}/outbound": {
+      "post": {
+        "tags": [
+          "feedback-loop"
+        ],
+        "summary": "Record Merchant Outbound",
+        "description": "Record a merchant outbound redirect intent event (never reported as a purchase).",
+        "operationId": "record_merchant_outbound_api_v1_merchant_offers__offer_id__outbound_post",
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutboundClickRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutboundClickResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/feedback/consents": {
+      "get": {
+        "tags": [
+          "feedback-loop"
+        ],
+        "summary": "List Feedback Consents",
+        "description": "List current purpose-specific feedback/personalization consents.",
+        "operationId": "list_feedback_consents_api_v1_feedback_consents_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConsentStateResponse"
+                  },
+                  "type": "array",
+                  "title": "Response List Feedback Consents Api V1 Feedback Consents Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/feedback/consents/{purpose}": {
+      "put": {
+        "tags": [
+          "feedback-loop"
+        ],
+        "summary": "Update Feedback Consent",
+        "description": "Grant or withdraw a purpose-specific consent; withdrawal clears caches & projections.",
+        "operationId": "update_feedback_consent_api_v1_feedback_consents__purpose__put",
+        "parameters": [
+          {
+            "name": "purpose",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/fashx__feedback__enums__ConsentPurpose"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentStateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/feedback/metrics": {
+      "get": {
+        "tags": [
+          "feedback-loop"
+        ],
+        "summary": "Get Feedback Metrics",
+        "description": "Read feedback ingestion, bias, and personalization coverage metrics.",
+        "operationId": "get_feedback_metrics_api_v1_feedback_metrics_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Feedback Metrics Api V1 Feedback Metrics Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ranking/preview": {
+      "post": {
+        "tags": [
+          "ranking-admin"
+        ],
+        "summary": "Preview Ranking",
+        "description": "Internal/admin preview endpoint for inspecting ranking behaviour.",
+        "operationId": "preview_ranking_api_v1_ranking_preview_post",
+        "parameters": [
+          {
+            "name": "shopper_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Shopper Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RankingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RankedProductsResponse"
                 }
               }
             }
@@ -19144,21 +19994,6 @@
         ],
         "title": "AuthorizationDecisionResponse"
       },
-      "AvailabilityStatus": {
-        "type": "string",
-        "enum": [
-          "IN_STOCK",
-          "LOW_STOCK",
-          "OUT_OF_STOCK",
-          "UNKNOWN",
-          "DISCONTINUED",
-          "DELISTED",
-          "TAKEDOWN",
-          "PREORDER"
-        ],
-        "title": "AvailabilityStatus",
-        "description": "Inventory and purchasable availability state for a product variant."
-      },
       "BatchSessionEventsRequest": {
         "properties": {
           "events": {
@@ -21193,13 +22028,16 @@
         ],
         "title": "ConsentItemResponse"
       },
-      "ConsentPurpose": {
+      "ConsentPurpose-Output": {
         "type": "string",
         "enum": [
-          "fit_profile_storage",
-          "fit_recommendation_processing",
-          "third_party_fit_processing",
-          "model_training"
+          "ESSENTIAL_SERVICE",
+          "PERSONALIZED_RANKING",
+          "PRODUCT_ANALYTICS",
+          "VTO_THIRD_PARTY_PROCESSING",
+          "FIT_PROFILE_PROCESSING",
+          "FEEDBACK_EVALUATION",
+          "MODEL_TRAINING"
         ],
         "title": "ConsentPurpose"
       },
@@ -21244,6 +22082,51 @@
         ],
         "title": "ConsentResponse"
       },
+      "ConsentStateResponse": {
+        "properties": {
+          "purpose": {
+            "$ref": "#/components/schemas/ConsentPurpose-Output"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "policy_version": {
+            "type": "string",
+            "title": "Policy Version"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At"
+          },
+          "withdrawn_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawn At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "purpose",
+          "status",
+          "policy_version",
+          "revision",
+          "recorded_at"
+        ],
+        "title": "ConsentStateResponse"
+      },
       "ConsentUpdate": {
         "properties": {
           "data_type": {
@@ -21260,6 +22143,34 @@
           "granted"
         ],
         "title": "ConsentUpdate"
+      },
+      "ConsentUpdateRequest": {
+        "properties": {
+          "granted": {
+            "type": "boolean",
+            "title": "Granted"
+          },
+          "policy_version": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Policy Version",
+            "default": "2026.1"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Source",
+            "default": "app"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "granted"
+        ],
+        "title": "ConsentUpdateRequest"
       },
       "ContainerMaxWidths": {
         "properties": {
@@ -24975,7 +25886,7 @@
       "FeedbackEventContract": {
         "properties": {
           "feedback_type": {
-            "$ref": "#/components/schemas/FeedbackType"
+            "$ref": "#/components/schemas/schemas__visual__interaction__FeedbackType"
           },
           "title": {
             "type": "string",
@@ -25034,6 +25945,109 @@
         "title": "FeedbackEventContract",
         "description": "Resolved feedback event with delivery mechanism and a11y live level (Section 15.68 - 15.70)."
       },
+      "FeedbackEventRequest": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Event Id"
+          },
+          "event_type": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Event Type"
+          },
+          "subject_type": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Subject Type"
+          },
+          "subject_id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Subject Id"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At"
+          },
+          "schema_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Schema Version",
+            "default": 1
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Source",
+            "default": "mobile"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "context": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "event_id",
+          "event_type",
+          "subject_type",
+          "subject_id",
+          "occurred_at"
+        ],
+        "title": "FeedbackEventRequest",
+        "description": "Client-submitted interaction or feedback event (shopper identity from auth)."
+      },
+      "FeedbackEventResponse": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Event Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Received At"
+          },
+          "deduplicated": {
+            "type": "boolean",
+            "title": "Deduplicated",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "status",
+          "received_at"
+        ],
+        "title": "FeedbackEventResponse"
+      },
       "FeedbackReviewStatus": {
         "type": "string",
         "enum": [
@@ -25045,18 +26059,16 @@
         "title": "FeedbackReviewStatus",
         "description": "Triage and human-review status for shopper fit feedback."
       },
-      "FeedbackType": {
+      "FeedbackType-Input": {
         "type": "string",
         "enum": [
-          "toast",
-          "inline_alert",
-          "banner",
-          "dialog",
-          "status_badge",
-          "screen_announcement"
+          "LIKE",
+          "DISLIKE",
+          "SAVE",
+          "REMOVE_SAVED",
+          "NOT_INTERESTED"
         ],
-        "title": "FeedbackType",
-        "description": "Global feedback mechanisms based on disruption hierarchy (Section 15.68 & 15.69)."
+        "title": "FeedbackType"
       },
       "FilterAdaptationType": {
         "type": "string",
@@ -30584,6 +31596,69 @@
         ],
         "title": "OperationalStatus"
       },
+      "OutboundClickRequest": {
+        "properties": {
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Id"
+          },
+          "product_id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Product Id"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Source",
+            "default": "PRODUCT_DETAIL"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product_id"
+        ],
+        "title": "OutboundClickRequest"
+      },
+      "OutboundClickResponse": {
+        "properties": {
+          "redirect_id": {
+            "type": "string",
+            "title": "Redirect Id"
+          },
+          "merchant_offer_id": {
+            "type": "string",
+            "title": "Merchant Offer Id"
+          },
+          "product_id": {
+            "type": "string",
+            "title": "Product Id"
+          },
+          "recorded": {
+            "type": "boolean",
+            "title": "Recorded",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "redirect_id",
+          "merchant_offer_id",
+          "product_id"
+        ],
+        "title": "OutboundClickResponse"
+      },
       "OutfitBuilderLayoutType": {
         "type": "string",
         "enum": [
@@ -31755,6 +32830,14 @@
         "title": "PostAIMessageRequestContract",
         "description": "Payload to post a message into an AI session."
       },
+      "PreferencePolarity": {
+        "type": "string",
+        "enum": [
+          "LIKE",
+          "DISLIKE"
+        ],
+        "title": "PreferencePolarity"
+      },
       "PreferenceRequest": {
         "properties": {
           "scope": {
@@ -32786,6 +33869,56 @@
         "type": "object",
         "title": "ProductFashionClassificationRequest"
       },
+      "ProductFeedbackCreate": {
+        "properties": {
+          "feedback_type": {
+            "$ref": "#/components/schemas/FeedbackType-Input"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Source",
+            "default": "api"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "feedback_type"
+        ],
+        "title": "ProductFeedbackCreate",
+        "description": "Explicit shopper product feedback payload."
+      },
+      "ProductFeedbackResponse": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "title": "Product Id"
+          },
+          "feedback_type": {
+            "$ref": "#/components/schemas/fashx__ranking__enums__FeedbackType"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "feedback_type",
+          "is_active",
+          "created_at"
+        ],
+        "title": "ProductFeedbackResponse",
+        "description": "Persisted shopper product feedback state."
+      },
       "ProductGalleryContract": {
         "properties": {
           "items": {
@@ -33274,7 +34407,7 @@
             "title": "Merchant Product Id"
           },
           "overall_status": {
-            "$ref": "#/components/schemas/AvailabilityStatus",
+            "$ref": "#/components/schemas/fashx__catalog__size_charts__enums__AvailabilityStatus",
             "default": "UNKNOWN"
           },
           "variants": {
@@ -33981,6 +35114,396 @@
         "title": "RadiusScale",
         "description": "Border radius scale (Section 2.18)."
       },
+      "RankedProductItem": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "title": "Product Id"
+          },
+          "merchant_offer_id": {
+            "type": "string",
+            "title": "Merchant Offer Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "category_id": {
+            "type": "string",
+            "title": "Category Id"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "ranking_score": {
+            "type": "number",
+            "title": "Ranking Score"
+          },
+          "availability": {
+            "$ref": "#/components/schemas/fashx__ranking__enums__AvailabilityStatus"
+          },
+          "size_availability": {
+            "$ref": "#/components/schemas/SizeAvailability"
+          },
+          "selected_size_available": {
+            "type": "boolean",
+            "title": "Selected Size Available"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/RankingReasonCode"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "reason_labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reason Labels"
+          },
+          "is_sponsored": {
+            "type": "boolean",
+            "title": "Is Sponsored",
+            "default": false
+          },
+          "availability_verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Availability Verified At"
+          },
+          "ranking_version": {
+            "type": "string",
+            "title": "Ranking Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "merchant_offer_id",
+          "title",
+          "category_id",
+          "position",
+          "ranking_score",
+          "availability",
+          "size_availability",
+          "selected_size_available",
+          "reasons",
+          "reason_labels",
+          "ranking_version"
+        ],
+        "title": "RankedProductItem",
+        "description": "Shopper-facing ranked product item without exposing private profile data."
+      },
+      "RankedProductsResponse": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          },
+          "ranking_version": {
+            "type": "string",
+            "title": "Ranking Version"
+          },
+          "config_version": {
+            "type": "string",
+            "title": "Config Version"
+          },
+          "taxonomy_version": {
+            "type": "string",
+            "title": "Taxonomy Version"
+          },
+          "cache_hit": {
+            "type": "boolean",
+            "title": "Cache Hit",
+            "default": false
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/RankedProductItem"
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/RankingPagination"
+          }
+        },
+        "type": "object",
+        "required": [
+          "request_id",
+          "ranking_version",
+          "config_version",
+          "taxonomy_version",
+          "results",
+          "pagination"
+        ],
+        "title": "RankedProductsResponse",
+        "description": "Versioned personalized or baseline ranking API response."
+      },
+      "RankingConfigResponse": {
+        "properties": {
+          "ranking_version": {
+            "type": "string",
+            "title": "Ranking Version"
+          },
+          "config_version": {
+            "type": "string",
+            "title": "Config Version"
+          },
+          "taxonomy_version": {
+            "type": "string",
+            "title": "Taxonomy Version"
+          },
+          "supported_versions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Supported Versions"
+          },
+          "weights": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Weights"
+          },
+          "max_availability_age_seconds": {
+            "type": "integer",
+            "title": "Max Availability Age Seconds"
+          },
+          "cache_ttl_seconds": {
+            "type": "integer",
+            "title": "Cache Ttl Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ranking_version",
+          "config_version",
+          "taxonomy_version",
+          "supported_versions",
+          "weights",
+          "max_availability_age_seconds",
+          "cache_ttl_seconds"
+        ],
+        "title": "RankingConfigResponse",
+        "description": "Publicly inspectable ranking configuration metadata."
+      },
+      "RankingContext": {
+        "properties": {
+          "query": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Query"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "selected_size": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Size"
+          },
+          "min_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Price"
+          },
+          "max_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Price"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "default": "INR"
+          },
+          "reference_image_asset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Image Asset Id"
+          },
+          "reference_product_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Product Id"
+          },
+          "require_selected_size": {
+            "type": "boolean",
+            "title": "Require Selected Size",
+            "default": false
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page",
+            "default": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Page Size",
+            "default": 20
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RankingContext",
+        "description": "Search and filter context supplied by the shopper."
+      },
+      "RankingPagination": {
+        "properties": {
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "total_eligible": {
+            "type": "integer",
+            "title": "Total Eligible"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "page",
+          "page_size",
+          "total_eligible",
+          "has_more"
+        ],
+        "title": "RankingPagination"
+      },
+      "RankingReasonCode": {
+        "type": "string",
+        "enum": [
+          "CATEGORY_MATCH",
+          "STYLE_MATCH",
+          "COLOR_MATCH",
+          "PRICE_MATCH",
+          "SIZE_AVAILABLE",
+          "VISUAL_SIMILARITY",
+          "FEEDBACK_MATCH",
+          "QUALITY_VALIDATED"
+        ],
+        "title": "RankingReasonCode"
+      },
+      "RankingRequest": {
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/RankingContext"
+          },
+          "ranking_version": {
+            "type": "string",
+            "title": "Ranking Version",
+            "default": "personalized-v1"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "context"
+        ],
+        "title": "RankingRequest",
+        "description": "Authenticated ranking request; shopper identity comes strictly from auth context."
+      },
       "RatingSpecContract": {
         "properties": {
           "value": {
@@ -34026,6 +35549,56 @@
         "type": "object",
         "title": "RatingSpecContract",
         "description": "Star rating specification contract (Section 5.40)."
+      },
+      "ReactionResponse": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "title": "Product Id"
+          },
+          "reaction": {
+            "$ref": "#/components/schemas/ReactionState"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "RECORDED"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "reaction"
+        ],
+        "title": "ReactionResponse"
+      },
+      "ReactionState": {
+        "type": "string",
+        "enum": [
+          "NONE",
+          "LIKE",
+          "DISLIKE"
+        ],
+        "title": "ReactionState"
+      },
+      "ReactionUpdateRequest": {
+        "properties": {
+          "reaction": {
+            "$ref": "#/components/schemas/ReactionState"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Idempotency Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reaction",
+          "idempotency_key"
+        ],
+        "title": "ReactionUpdateRequest"
       },
       "RecentSearchContract": {
         "properties": {
@@ -36071,6 +37644,33 @@
         "title": "SaveOutfitRequestContract",
         "description": "Payload to persist an outfit as a saved look."
       },
+      "SaveProductRequest": {
+        "properties": {
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Idempotency Key"
+          },
+          "merchant_offer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merchant Offer Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "idempotency_key"
+        ],
+        "title": "SaveProductRequest"
+      },
       "SaveState": {
         "type": "string",
         "enum": [
@@ -36514,6 +38114,53 @@
         ],
         "title": "SavedProductContract",
         "description": "Saved product representation communicating state via text and badge (Section 13.13, 13.14, 13.74)."
+      },
+      "SavedProductResponse": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "title": "Product Id"
+          },
+          "merchant_offer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merchant Offer Id"
+          },
+          "is_saved": {
+            "type": "boolean",
+            "title": "Is Saved"
+          },
+          "saved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "is_saved",
+          "updated_at"
+        ],
+        "title": "SavedProductResponse"
       },
       "SavedProductsTemplateSpecContract": {
         "properties": {
@@ -38346,6 +39993,190 @@
         "type": "object",
         "title": "ShopperProfileUpdate"
       },
+      "ShopperRankingPreferencesResponse": {
+        "properties": {
+          "style_preferences": {
+            "items": {
+              "$ref": "#/components/schemas/StylePreferenceEntry"
+            },
+            "type": "array",
+            "title": "Style Preferences"
+          },
+          "preferred_colors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Preferred Colors"
+          },
+          "disliked_colors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Disliked Colors"
+          },
+          "preferred_categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Preferred Categories"
+          },
+          "budget_min": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Min"
+          },
+          "budget_max": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Max"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "default": "INR"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "style_preferences",
+          "preferred_colors",
+          "disliked_colors",
+          "preferred_categories"
+        ],
+        "title": "ShopperRankingPreferencesResponse",
+        "description": "Persisted ranking preferences for the authenticated shopper."
+      },
+      "ShopperRankingPreferencesUpdate": {
+        "properties": {
+          "style_preferences": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/StylePreferenceEntry"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Style Preferences"
+          },
+          "preferred_colors": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Colors"
+          },
+          "disliked_colors": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disliked Colors"
+          },
+          "preferred_categories": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Categories"
+          },
+          "budget_min": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Min"
+          },
+          "budget_max": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Max"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ShopperRankingPreferencesUpdate",
+        "description": "Shopper-editable style, color, category, and budget ranking preferences."
+      },
       "ShoppingBudget": {
         "properties": {
           "currency": {
@@ -38605,6 +40436,16 @@
           "url"
         ],
         "title": "SignedImageResponse"
+      },
+      "SizeAvailability": {
+        "type": "string",
+        "enum": [
+          "AVAILABLE",
+          "UNAVAILABLE",
+          "UNKNOWN",
+          "NOT_APPLICABLE"
+        ],
+        "title": "SizeAvailability"
       },
       "SizeChartRevisionCreate": {
         "properties": {
@@ -40740,6 +42581,34 @@
         ],
         "title": "StylePreferenceContract",
         "description": "User aesthetic preference settings (Section 10.33, 10.34)."
+      },
+      "StylePreferenceEntry": {
+        "properties": {
+          "style_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Style Id"
+          },
+          "preference": {
+            "$ref": "#/components/schemas/PreferencePolarity"
+          },
+          "strength": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Strength",
+            "default": 1.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "style_id",
+          "preference"
+        ],
+        "title": "StylePreferenceEntry",
+        "description": "Explicit shopper style preference entry."
       },
       "StylePreferencesTemplateSpecContract": {
         "properties": {
@@ -43697,6 +45566,91 @@
         ],
         "title": "UserPhotoItem"
       },
+      "VTOQualityFeedbackRequest": {
+        "properties": {
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Id"
+          },
+          "rating": {
+            "$ref": "#/components/schemas/VTOQualityRating"
+          },
+          "issue_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Issue Codes"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rating"
+        ],
+        "title": "VTOQualityFeedbackRequest"
+      },
+      "VTOQualityFeedbackResponse": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "rating": {
+            "$ref": "#/components/schemas/VTOQualityRating"
+          },
+          "issue_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Issue Codes"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "RECORDED"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "rating",
+          "issue_codes"
+        ],
+        "title": "VTOQualityFeedbackResponse"
+      },
+      "VTOQualityRating": {
+        "type": "string",
+        "enum": [
+          "VERY_GOOD",
+          "GOOD",
+          "AVERAGE",
+          "POOR",
+          "VERY_POOR"
+        ],
+        "title": "VTOQualityRating"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -43871,7 +45825,7 @@
             "title": "Sku"
           },
           "status": {
-            "$ref": "#/components/schemas/AvailabilityStatus",
+            "$ref": "#/components/schemas/fashx__catalog__size_charts__enums__AvailabilityStatus",
             "default": "UNKNOWN"
           },
           "is_stale": {
@@ -44660,6 +46614,21 @@
         ],
         "title": "SyncMode"
       },
+      "fashx__catalog__size_charts__enums__AvailabilityStatus": {
+        "type": "string",
+        "enum": [
+          "IN_STOCK",
+          "LOW_STOCK",
+          "OUT_OF_STOCK",
+          "UNKNOWN",
+          "DISCONTINUED",
+          "DELISTED",
+          "TAKEDOWN",
+          "PREORDER"
+        ],
+        "title": "AvailabilityStatus",
+        "description": "Inventory and purchasable availability state for a product variant."
+      },
       "fashx__catalog__size_charts__enums__MeasurementBasis": {
         "type": "string",
         "enum": [
@@ -44715,6 +46684,19 @@
           "total_observations"
         ],
         "title": "FitFeedbackResponse"
+      },
+      "fashx__feedback__enums__ConsentPurpose": {
+        "type": "string",
+        "enum": [
+          "ESSENTIAL_SERVICE",
+          "PERSONALIZED_RANKING",
+          "PRODUCT_ANALYTICS",
+          "VTO_THIRD_PARTY_PROCESSING",
+          "FIT_PROFILE_PROCESSING",
+          "FEEDBACK_EVALUATION",
+          "MODEL_TRAINING"
+        ],
+        "title": "ConsentPurpose"
       },
       "fashx__fit__contracts__FitFeedbackResponse": {
         "properties": {
@@ -44862,6 +46844,16 @@
         "title": "MeasurementBasis",
         "description": "Distinguishes human body dimensions from finished garment dimensions."
       },
+      "fashx__profile__fit_schemas__ConsentPurpose": {
+        "type": "string",
+        "enum": [
+          "fit_profile_storage",
+          "fit_recommendation_processing",
+          "third_party_fit_processing",
+          "model_training"
+        ],
+        "title": "ConsentPurpose"
+      },
       "fashx__profile__fit_schemas__FitPreference": {
         "type": "string",
         "enum": [
@@ -44872,6 +46864,30 @@
           "NO_PREFERENCE"
         ],
         "title": "FitPreference"
+      },
+      "fashx__ranking__enums__AvailabilityStatus": {
+        "type": "string",
+        "enum": [
+          "IN_STOCK",
+          "OUT_OF_STOCK",
+          "UNKNOWN",
+          "DISCONTINUED",
+          "DELISTED",
+          "TAKEDOWN",
+          "STALE"
+        ],
+        "title": "AvailabilityStatus"
+      },
+      "fashx__ranking__enums__FeedbackType": {
+        "type": "string",
+        "enum": [
+          "LIKE",
+          "DISLIKE",
+          "SAVE",
+          "REMOVE_SAVED",
+          "NOT_INTERESTED"
+        ],
+        "title": "FeedbackType"
       },
       "schemas__visual__detail__BreadcrumbItemContract": {
         "properties": {
@@ -44970,6 +46986,19 @@
         ],
         "title": "SearchResultsTemplateSpecContract",
         "description": "S03 - S07, S10: Search results template spec (Section 8.21)."
+      },
+      "schemas__visual__interaction__FeedbackType": {
+        "type": "string",
+        "enum": [
+          "toast",
+          "inline_alert",
+          "banner",
+          "dialog",
+          "status_badge",
+          "screen_announcement"
+        ],
+        "title": "FeedbackType",
+        "description": "Global feedback mechanisms based on disruption hierarchy (Section 15.68 & 15.69)."
       },
       "schemas__visual__personal__SavedLookContract": {
         "properties": {

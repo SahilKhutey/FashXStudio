@@ -1,0 +1,36 @@
+name: Phase 11 E2E Tests
+
+on:
+  workflow_dispatch:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+
+    env:
+      FASHX_ENV: test
+      AUTH_JWT_SECRET: "ci-test-jwt-secret-key-32-chars-minimum"
+      AUTH_ISSUER: "fashx-test"
+      AUTH_AUDIENCE: "fashx-api"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Run non-destructive E2E tests
+        run: |
+          python -m pytest tests/phase_11/e2e/ -m "e2e and not provider_live and not destructive" -q

@@ -1,0 +1,1 @@
+period_start_utc,period_end_utc,provider,model_version,garment_category,eligible_submitted_jobs,completed_jobs,failed_jobs,cancelled_jobs,unknown_outcome_jobs,job_completion_rate_pct,participant_success_rate_pct,status

@@ -1,143 +1,159 @@
-import base64
+from __future__ import annotations
 
-from fastapi.testclient import TestClient
+from collections.abc import Coroutine
+from datetime import UTC, datetime, timedelta
+from typing import Any
+from uuid import uuid4
 
+import pytest
+
+from database.models.tenant import MerchantStatus, Tenant, TenantKey
+from fashx.b2b import widget
+from fashx.b2b.auth.dependencies import require_platform_admin
+from fashx.b2b.widget import hash_api_key, resolve_authenticated_widget_tenant
 from fashx.core.settings import Settings
 from fashx.main import create_app
+from fashx.security.deps import Principal
+from fashx.security.errors import ApiError
 
 
-def get_client() -> TestClient:
-    settings = Settings(enable_b2b=True)
-    app = create_app(settings)
-    return TestClient(app)
+def _run[T](coro: Coroutine[Any, Any, T]) -> T:
+    try:
+        coro.send(None)
+    except StopIteration as exc:
+        return exc.value
+    raise RuntimeError("Unexpected await suspension in synchronous test")
 
 
-def test_unauthenticated_widget_session_request_fails():
-    client = get_client()
-    resp = client.post(
-        "/widget/v1/session",
-        json={"external_product_id": "shopify_prod_99182"},
-    )
-    assert resp.status_code == 401
-    assert "Invalid or missing X-FashX-Key" in resp.json()["detail"]
+class _Result:
+    def __init__(self, first_val: Any = None, scalars_val: list[Any] | None = None) -> None:
+        self._first = first_val
+        self._scalars = scalars_val or []
+
+    def first(self) -> Any:
+        return self._first
+
+    def scalars(self) -> _Result:
+        return self
+
+    def all(self) -> list[Any]:
+        return self._scalars
 
 
-def test_valid_api_key_creates_widget_session():
-    client = get_client()
-    resp = client.post(
-        "/widget/v1/session",
-        headers={"X-FashX-Key": "test_partner_key_hash"},
-        json={"external_product_id": "shopify_prod_99182", "category": "kurta"},
-    )
-    assert resp.status_code == 200
-    data = resp.json()
-    assert "session_token" in data
-    assert data["session_token"].startswith("sess_")
-    assert data["tenant_name"] == "House of Indya"
-    assert "24h" in data["ephemeral_guarantee"]
+class _FakeWidgetDB:
+    def __init__(self, responses: list[_Result]) -> None:
+        self._responses = list(responses)
+
+    async def execute(self, _stmt: Any) -> _Result:
+        return self._responses.pop(0)
 
 
-def test_tryon_without_valid_session_fails():
-    client = get_client()
-    resp = client.post(
-        "/widget/v1/tryon",
-        json={
-            "session_token": "non_existent_session",
-            "external_product_id": "prod_1",
-            "size": "M",
-            "photo_base64": "dummy",
-        },
-    )
-    assert resp.status_code == 404
+def test_widget_has_no_hardcoded_demo_keys_or_memory_sessions() -> None:
+    assert not hasattr(widget, "_ACTIVE_KEYS")
+    assert not hasattr(widget, "_ACTIVE_SESSIONS")
 
 
-def test_tryon_with_valid_session_and_photo_succeeds():
-    client = get_client()
-    # 1. Create session
-    s_resp = client.post(
-        "/widget/v1/session",
-        headers={"X-FashX-Key": "test_partner_key_hash"},
-        json={"external_product_id": "kurta_embroidered_01", "category": "kurta"},
-    )
-    session_token = s_resp.json()["session_token"]
-
-    # 2. Submit tryon
-    dummy_photo = base64.b64encode(b"valid_shopper_test_photo_bytes_long_enough_to_pass_validation").decode()
-    resp = client.post(
-        "/widget/v1/tryon",
-        json={
-            "session_token": session_token,
-            "external_product_id": "kurta_embroidered_01",
-            "size": "L",
-            "photo_base64": dummy_photo,
-        },
-    )
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["status"] == "completed"
-    assert "tryon_id" in data
-    assert data["fit_recommendation"]["recommended_size"] == "L"
-    assert data["fit_recommendation"]["fit_score"] >= 0.90
-
-
-def test_tryon_session_rate_limit_enforced():
-    client = get_client()
-    s_resp = client.post(
-        "/widget/v1/session",
-        headers={"X-FashX-Key": "test_partner_key_hash"},
-        json={"external_product_id": "kurta_embroidered_01"},
-    )
-    session_token = s_resp.json()["session_token"]
-    dummy_photo = base64.b64encode(b"valid_shopper_test_photo_bytes_long_enough_to_pass_validation").decode()
-
-    # Exhaust rate limit of 10
-    for i in range(10):
-        r = client.post(
-            "/widget/v1/tryon",
-            json={
-                "session_token": session_token,
-                "external_product_id": "kurta_embroidered_01",
-                "size": "M",
-                "photo_base64": dummy_photo,
-            },
+def test_unauthenticated_widget_session_request_fails() -> None:
+    db = _FakeWidgetDB([])
+    with pytest.raises(ApiError) as exc:
+        _run(
+            resolve_authenticated_widget_tenant(
+                db,  # type: ignore[arg-type]
+                raw_api_key=None,
+                origin=None,
+            )
         )
-        assert r.status_code == 200
+    assert exc.value.status == 401
+    assert "X-FashX-Key" in exc.value.detail
 
-    # 11th must fail with 429
-    r11 = client.post(
-        "/widget/v1/tryon",
-        json={
-            "session_token": session_token,
-            "external_product_id": "kurta_embroidered_01",
-            "size": "M",
-            "photo_base64": dummy_photo,
-        },
+
+def test_widget_rejects_origin_only_without_api_key() -> None:
+    db = _FakeWidgetDB([])
+    with pytest.raises(ApiError) as exc:
+        _run(
+            resolve_authenticated_widget_tenant(
+                db,  # type: ignore[arg-type]
+                raw_api_key=None,
+                origin="https://merchant.example.com",
+            )
+        )
+    assert exc.value.status == 401
+
+
+def test_widget_rejects_suspended_tenant_and_unverified_origin() -> None:
+    raw_key = "fx_live_secret_key_001"
+    suspended_tenant = Tenant(
+        id=uuid4(),
+        slug="suspended-co",
+        name="Suspended Co",
+        status=MerchantStatus.SUSPENDED.value,
     )
-    assert r11.status_code == 429
-    assert "Session try-on limit reached" in r11.json()["detail"]
+    key_record = TenantKey(
+        id=uuid4(),
+        tenant_id=suspended_tenant.id,
+        key_prefix="fx_live_",
+        key_hash=hash_api_key(raw_key),
+        is_active=True,
+    )
+    db_suspended = _FakeWidgetDB([_Result(first_val=(key_record, suspended_tenant))])
+    with pytest.raises(ApiError) as sus_exc:
+        _run(
+            resolve_authenticated_widget_tenant(
+                db_suspended,  # type: ignore[arg-type]
+                raw_api_key=raw_key,
+                origin=None,
+            )
+        )
+    assert sus_exc.value.status == 403
+    assert sus_exc.value.detail == "MERCHANT_SUSPENDED"
+
+    active_tenant = Tenant(
+        id=uuid4(),
+        slug="active-co",
+        name="Active Co",
+        status=MerchantStatus.ACTIVE.value,
+    )
+    active_key = TenantKey(
+        id=uuid4(),
+        tenant_id=active_tenant.id,
+        key_prefix="fx_live_",
+        key_hash=hash_api_key(raw_key),
+        is_active=True,
+        expires_at=datetime.now(UTC) + timedelta(days=30),
+    )
+    db_origin = _FakeWidgetDB(
+        [
+            _Result(first_val=(active_key, active_tenant)),
+            _Result(scalars_val=["shop.active-co.com"]),
+            _Result(scalars_val=["shop.active-co.com"]),
+        ]
+    )
+    with pytest.raises(ApiError) as orig_exc:
+        _run(
+            resolve_authenticated_widget_tenant(
+                db_origin,  # type: ignore[arg-type]
+                raw_api_key=raw_key,
+                origin="https://evil.example.org",
+            )
+        )
+    assert orig_exc.value.status == 403
+    assert orig_exc.value.detail == "ORIGIN_NOT_ALLOWED"
 
 
-def test_merchant_dashboard_access_control():
-    client = get_client()
-    # Unauthenticated fails
-    resp_unauth = client.get("/merchant/dashboard")
-    assert resp_unauth.status_code == 401
+def test_merchant_and_platform_endpoints_are_mounted_and_admin_guarded() -> None:
+    app = create_app(Settings(enable_b2b=True))
+    paths = set(app.openapi()["paths"].keys())
+    assert "/api/v1/merchant/me" in paths
+    assert "/api/v1/merchant/settings" in paths
+    assert "/api/v1/merchant/members" in paths
+    assert "/api/v1/platform/merchants" in paths
+    assert "/api/v1/platform/merchants/{tenant_id}/suspend" in paths
 
-    # Authenticated succeeds
-    resp_auth = client.get("/merchant/dashboard", headers={"X-FashX-Key": "live_key_secret"})
-    assert resp_auth.status_code == 200
-    data = resp_auth.json()
-    assert data["tenant_name"] == "House of Indya"
-    assert data["summary"]["return_reduction_pts"] >= 3.0
-    assert data["summary"]["estimated_cost_savings_inr"] > 100000.0
-
-
-def test_merchant_analytics_funnel():
-    client = get_client()
-    resp = client.get("/merchant/analytics", headers={"X-FashX-Key": "live_key_secret"})
-    assert resp.status_code == 200
-    data = resp.json()
-    assert "funnel" in data
-    assert data["funnel"]["modal_open_rate_pct"] > 10.0
-    assert "categories" in data
-    assert "kurtas" in data["categories"]
+    non_admin = Principal(
+        user_id=str(uuid4()),
+        subject="sub-1",
+        roles=frozenset(["user"]),
+    )
+    with pytest.raises(ApiError) as exc:
+        require_platform_admin(non_admin)
+    assert exc.value.status == 403
