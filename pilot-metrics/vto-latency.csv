@@ -1,0 +1,1 @@
+period_start_utc,period_end_utc,provider,model_version,garment_category,completed_jobs,queue_wait_p50_s,provider_inference_p50_s,output_processing_p50_s,end_to_end_p50_s,end_to_end_p90_s,end_to_end_p95_s,timeout_count,status

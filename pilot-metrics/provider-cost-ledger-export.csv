@@ -1,0 +1,1 @@
+period_start_utc,period_end_utc,provider,model_version,billing_currency,cost_basis,submitted_jobs,valid_completed_jobs,failed_billable_jobs,duplicate_billable_jobs,total_provider_charge,total_infra_allocation,cost_per_completed_vto,status
