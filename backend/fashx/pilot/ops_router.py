@@ -39,3 +39,10 @@ async def get_pilot_analysis_snapshot(
     session: AsyncSession = Depends(get_db_session),
 ) -> dict[str, Any]:
     return await PilotOpsService(session).get_analysis_snapshot()
+
+
+@router.get("/quality")
+async def get_pilot_quality_summary(
+    session: AsyncSession = Depends(get_db_session),
+) -> dict[str, Any]:
+    return await PilotOpsService(session).get_quality_summary()

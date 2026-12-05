@@ -109,6 +109,7 @@ GET /api/v1/merchant/usage
 GET /api/v1/onboarding/style-quiz
 GET /api/v1/pilot/admin/analysis
 GET /api/v1/pilot/admin/definitions
+GET /api/v1/pilot/admin/quality
 GET /api/v1/pilot/admin/readiness
 GET /api/v1/pilot/admin/summary
 GET /api/v1/pilot/surveys/pending

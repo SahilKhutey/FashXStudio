@@ -195,3 +195,50 @@ class PilotOpsService:
                 "end_to_end": _pcts(totals),
             },
         }
+
+    async def get_quality_summary(self) -> dict[str, Any]:
+        """Compute Phase 12.3/12.4/12.6 human realism & survey summary."""
+        rows = (
+            await self.session.execute(
+                select(PilotSurveyResponse.survey_key, PilotSurveyResponse.answers)
+            )
+        ).all()
+
+        by_key: dict[str, int] = {"tryon_first": 0, "feed_day5": 0, "end_of_pilot": 0}
+        realism_scores: list[int] = []
+        trust_scores: list[int] = []
+        distribution: dict[str, int] = {"1": 0, "2": 0, "3": 0, "4": 0, "5": 0}
+
+        for survey_key, answers in rows:
+            if survey_key in by_key:
+                by_key[survey_key] += 1
+            if survey_key == "tryon_first" and isinstance(answers, dict):
+                score = answers.get("looked_like_me")
+                trust = answers.get("trust_for_buying")
+                if isinstance(score, int) and 1 <= score <= 5:
+                    realism_scores.append(score)
+                    distribution[str(score)] += 1
+                if isinstance(trust, int) and 1 <= trust <= 5:
+                    trust_scores.append(trust)
+
+        n_realism = len(realism_scores)
+        mean_realism = round(sum(realism_scores) / n_realism, 3) if n_realism > 0 else None
+        mean_trust = (
+            round(sum(trust_scores) / len(trust_scores), 3) if trust_scores else None
+        )
+        acceptable_count = sum(1 for s in realism_scores if s >= 3)
+        strict_count = sum(1 for s in realism_scores if s >= 4)
+
+        return {
+            "g3_threshold": 3.5,
+            "g3_met": bool(mean_realism is not None and mean_realism >= 3.5),
+            "survey_counts": by_key,
+            "tryon_first_realism": {
+                "count": n_realism,
+                "mean_score": mean_realism,
+                "mean_trust_for_buying": mean_trust,
+                "acceptable_share_3_to_5_pct": compute_rate(acceptable_count, n_realism),
+                "strict_share_4_to_5_pct": compute_rate(strict_count, n_realism),
+                "distribution": distribution,
+            },
+        }

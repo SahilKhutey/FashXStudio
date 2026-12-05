@@ -42,6 +42,7 @@ def test_pilot_ops_router_requires_admin_role() -> None:
     assert "/pilot/admin/readiness" in paths
     assert "/pilot/admin/summary" in paths
     assert "/pilot/admin/analysis" in paths
+    assert "/pilot/admin/quality" in paths
     assert len(pilot_ops_router.dependencies) == 1
 
     checker = require_role("admin")
@@ -134,3 +135,31 @@ def test_pilot_ops_analysis_snapshot_percentiles_and_missing_timestamp_exclusion
     assert snap["latency_percentiles"]["provider_inference"]["p50_seconds"] == 15.0
     assert snap["latency_percentiles"]["end_to_end"]["p50_seconds"] == 20.0
     assert snap["latency_percentiles"]["end_to_end"]["p95_seconds"] == 25.4
+
+
+@pytest.mark.unit
+def test_pilot_ops_quality_summary_and_g3_threshold() -> None:
+    empty = _run_sync(PilotOpsService(_StubRowsSession([])).get_quality_summary())  # type: ignore[arg-type]
+    assert empty["g3_threshold"] == 3.5
+    assert empty["g3_met"] is False
+    assert empty["tryon_first_realism"]["count"] == 0
+    assert empty["tryon_first_realism"]["mean_score"] is None
+    assert empty["tryon_first_realism"]["acceptable_share_3_to_5_pct"] is None
+
+    rows = [
+        ("tryon_first", {"looked_like_me": 2, "trust_for_buying": 2}),
+        ("tryon_first", {"looked_like_me": 4, "trust_for_buying": 4}),
+        ("tryon_first", {"looked_like_me": 5, "trust_for_buying": 5}),
+        ("tryon_first", {"looked_like_me": 4, "trust_for_buying": 3}),
+        ("feed_day5", {"relevance": 4, "found_my_size": True}),
+    ]
+    summary = _run_sync(PilotOpsService(_StubRowsSession(rows)).get_quality_summary())  # type: ignore[arg-type]
+    assert summary["g3_met"] is True
+    assert summary["survey_counts"] == {"tryon_first": 4, "feed_day5": 1, "end_of_pilot": 0}
+    realism = summary["tryon_first_realism"]
+    assert realism["count"] == 4
+    assert realism["mean_score"] == 3.75
+    assert realism["mean_trust_for_buying"] == 3.5
+    assert realism["acceptable_share_3_to_5_pct"] == 75.0
+    assert realism["strict_share_4_to_5_pct"] == 75.0
+    assert realism["distribution"] == {"1": 0, "2": 1, "3": 0, "4": 2, "5": 1}
