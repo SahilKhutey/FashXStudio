@@ -6374,6 +6374,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pilot/admin/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Pilot Analysis Snapshot */
+        get: operations["get_pilot_analysis_snapshot_api_v1_pilot_admin_analysis_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/merchant/me": {
         parameters: {
             query?: never;
@@ -32269,6 +32286,28 @@ export interface operations {
         };
     };
     get_pilot_live_summary_api_v1_pilot_admin_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    get_pilot_analysis_snapshot_api_v1_pilot_admin_analysis_get: {
         parameters: {
             query?: never;
             header?: never;

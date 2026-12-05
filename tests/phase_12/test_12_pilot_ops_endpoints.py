@@ -1,6 +1,7 @@
 """Tests for Phase 12 restricted operator service and admin router."""
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -40,6 +41,7 @@ def test_pilot_ops_router_requires_admin_role() -> None:
     assert "/pilot/admin/definitions" in paths
     assert "/pilot/admin/readiness" in paths
     assert "/pilot/admin/summary" in paths
+    assert "/pilot/admin/analysis" in paths
     assert len(pilot_ops_router.dependencies) == 1
 
     checker = require_role("admin")
@@ -90,3 +92,45 @@ def test_pilot_ops_live_summary_excludes_mock_and_computes_real_counts() -> None
     assert summary["live_pilot_authorized"] is False
     # Verify non-mock provider filter is applied on TryOnJob queries
     assert any("provider !=" in sql for sql in pop_session.statements[3:])
+
+
+class _RowsResult:
+    def __init__(self, rows: list[tuple]) -> None:
+        self._rows = rows
+
+    def all(self) -> list[tuple]:
+        return self._rows
+
+
+class _StubRowsSession:
+    def __init__(self, rows: list[tuple]) -> None:
+        self._rows = rows
+
+    async def execute(self, stmt) -> _RowsResult:
+        return _RowsResult(self._rows)
+
+
+@pytest.mark.unit
+def test_pilot_ops_analysis_snapshot_percentiles_and_missing_timestamp_exclusion() -> None:
+    empty = _run_sync(PilotOpsService(_StubRowsSession([])).get_analysis_snapshot())  # type: ignore[arg-type]
+    assert empty["run"]["status"] == "HOLD"
+    assert empty["eligible_completed_jobs"] == 0
+    assert empty["latency_percentiles"]["end_to_end"]["p95_seconds"] is None
+
+    t0 = datetime(2026, 12, 4, 4, 0, 0, tzinfo=UTC)
+    rows = [
+        # Valid job 1: queue=2s, inference=10s, output=2s, total=14s
+        (t0, t0 + timedelta(seconds=2), t0 + timedelta(seconds=12), t0 + timedelta(seconds=14)),
+        # Valid job 2: queue=4s, inference=20s, output=2s, total=26s
+        (t0, t0 + timedelta(seconds=4), t0 + timedelta(seconds=24), t0 + timedelta(seconds=26)),
+        # Missing completed_at -> must be excluded and counted (PA-014)
+        (t0, t0 + timedelta(seconds=2), None, None),
+    ]
+    snap = _run_sync(PilotOpsService(_StubRowsSession(rows)).get_analysis_snapshot())  # type: ignore[arg-type]
+    assert snap["run"]["status"] == "HOLD"
+    assert snap["eligible_completed_jobs"] == 2
+    assert snap["excluded_invalid_timestamps"] == 1
+    assert snap["latency_percentiles"]["queue_wait"]["p50_seconds"] == 3.0
+    assert snap["latency_percentiles"]["provider_inference"]["p50_seconds"] == 15.0
+    assert snap["latency_percentiles"]["end_to_end"]["p50_seconds"] == 20.0
+    assert snap["latency_percentiles"]["end_to_end"]["p95_seconds"] == 25.4

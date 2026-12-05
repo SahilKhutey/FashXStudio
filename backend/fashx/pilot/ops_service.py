@@ -6,16 +6,23 @@ and TryOnJob tables without duplicating analytics or fabricating pilot metrics.
 from __future__ import annotations
 
 from dataclasses import asdict
+from datetime import UTC, datetime
 from typing import Any
+from uuid import uuid4
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database.models.pilot import PilotFeedback, PilotParticipant, PilotSurveyResponse
 from database.models.tryon import TryOnJob
+from fashx.pilot.analysis_contracts import PilotAnalysisRun, compute_percentile
 from fashx.pilot.launch_decision import LaunchReviewInputs, evaluate_launch_decision
 from fashx.pilot.merchant_value_contracts import PHASE_12_5_SOURCE_MAP
-from fashx.pilot.metrics_definitions import PHASE_12_4_METRIC_DEFINITIONS, compute_rate
+from fashx.pilot.metrics_definitions import (
+    PHASE_12_4_METRIC_DEFINITIONS,
+    compute_rate,
+    compute_vto_latency_breakdown,
+)
 from scripts.rc13.evaluate_release_gates import (
     REQUIRED_GATES,
     GateEvidence,
@@ -114,4 +121,77 @@ class PilotOpsService:
             "vto_completion_rate_pct": compute_rate(completed_tryon_jobs, eligible_tryon_jobs),
             "transaction_data_available": False,
             "live_pilot_authorized": False,
+        }
+
+    async def get_analysis_snapshot(self) -> dict[str, Any]:
+        """Compute reproducible Phase 12.6 latency percentiles & run metadata."""
+        now = datetime.now(UTC)
+        rows = (
+            await self.session.execute(
+                select(
+                    TryOnJob.created_at,
+                    TryOnJob.provider_submitted_at,
+                    TryOnJob.provider_completed_at,
+                    TryOnJob.completed_at,
+                ).where(TryOnJob.provider != "mock", TryOnJob.status == "completed")
+            )
+        ).all()
+
+        queue_waits: list[float] = []
+        inferences: list[float] = []
+        outputs: list[float] = []
+        totals: list[float] = []
+        excluded_missing_timestamps = 0
+
+        for created_at, sub_at, prov_comp_at, comp_at in rows:
+            if created_at is None or comp_at is None or comp_at < created_at:
+                excluded_missing_timestamps += 1
+                continue
+            bd = compute_vto_latency_breakdown(
+                created_at=created_at,
+                provider_submitted_at=sub_at,
+                provider_completed_at=prov_comp_at,
+                completed_at=comp_at,
+            )
+            if bd.queue_wait_seconds is not None and bd.queue_wait_seconds >= 0:
+                queue_waits.append(bd.queue_wait_seconds)
+            if bd.provider_inference_seconds is not None and bd.provider_inference_seconds >= 0:
+                inferences.append(bd.provider_inference_seconds)
+            if bd.output_processing_seconds is not None and bd.output_processing_seconds >= 0:
+                outputs.append(bd.output_processing_seconds)
+            if bd.end_to_end_seconds is not None and bd.end_to_end_seconds >= 0:
+                totals.append(bd.end_to_end_seconds)
+
+        run = PilotAnalysisRun(
+            analysis_id=f"analysis-{uuid4()}",
+            pilot_id="closed-pilot-default",
+            started_at=now,
+            completed_at=now,
+            source_snapshot_id="live-db-readout",
+            source_commit_sha="HEAD",
+            metric_definition_version="12.4.v1",
+            analysis_version="12.6.v1",
+            environment="runtime",
+            population_filter_version="12.6.v1",
+            status="HOLD",
+        )
+
+        def _pcts(vals: list[float]) -> dict[str, float | int | None]:
+            return {
+                "count": len(vals),
+                "p50_seconds": compute_percentile(vals, 50),
+                "p90_seconds": compute_percentile(vals, 90),
+                "p95_seconds": compute_percentile(vals, 95),
+            }
+
+        return {
+            "run": asdict(run),
+            "eligible_completed_jobs": len(totals),
+            "excluded_invalid_timestamps": excluded_missing_timestamps,
+            "latency_percentiles": {
+                "queue_wait": _pcts(queue_waits),
+                "provider_inference": _pcts(inferences),
+                "output_processing": _pcts(outputs),
+                "end_to_end": _pcts(totals),
+            },
         }
