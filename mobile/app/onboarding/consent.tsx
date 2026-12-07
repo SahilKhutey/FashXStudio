@@ -5,7 +5,8 @@ import * as WebBrowser from "expo-web-browser";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { api } from "../../src/api/client";
-import { useConfig, useMe } from "../../src/api/hooks";
+import { useConfig, useMe, syncMeState } from "../../src/api/hooks";
+import { useAuthStore } from "../../src/features/auth/authStore";
 import { errorKey } from "../../src/lib/errors";
 
 export default function Consent() {
@@ -20,8 +21,12 @@ export default function Consent() {
   const [blocked, setBlocked] = useState(false);
 
   const grant = useMutation({
-    mutationFn: () =>
-      api(`/profile/${me!.user_id}/consent`, {
+    mutationFn: async () => {
+      const userId = me?.user_id || useAuthStore.getState().me?.user_id;
+      if (!userId) {
+        throw new Error("User session not found");
+      }
+      return api(`/profile/${userId}/consent`, {
         method: "POST",
         body: JSON.stringify({
           consent_version: cfg!.consent_version,
@@ -29,9 +34,10 @@ export default function Consent() {
           accepts_body_photo: photo,
           is_18_or_older: adult,
         }),
-      }),
+      });
+    },
     onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ["me"] });
+      await syncMeState(qc);
       router.push("/onboarding/profile");
     },
     onError: (e: any) => {

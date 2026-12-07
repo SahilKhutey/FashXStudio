@@ -44,6 +44,7 @@ class AcceptTryOnResult:
     is_cached: bool
     status_url: str
     result_url: str | None = None
+    artifact_key: str = ""
 
 
 class AcceptTryOnJobUseCase:
@@ -219,6 +220,7 @@ class AcceptTryOnJobUseCase:
                     is_cached=existing_job.status == "completed",
                     status_url=f"/api/v1/tryon/jobs/{existing_job.id}",
                     result_url=artifact.result_key if artifact else None,
+                    artifact_key=getattr(existing_job, "artifact_key", None) or artifact_key,
                 )
 
             # 7. Check Reusable Result Eligibility (Rule 7.4.10)
@@ -235,6 +237,7 @@ class AcceptTryOnJobUseCase:
                         is_cached=True,
                         status_url=f"/api/v1/tryon/jobs/{cached_artifact.job_id}",
                         result_url=cached_artifact.result_key,
+                        artifact_key=getattr(cached_artifact, "artifact_key", None) or artifact_key,
                     )
 
             # 8. Budget and Daily Cap Protection
@@ -297,6 +300,7 @@ class AcceptTryOnJobUseCase:
                         is_cached=winning_job.status == "completed",
                         status_url=f"/api/v1/tryon/jobs/{winning_job.id}",
                         result_url=artifact.result_key if artifact else None,
+                        artifact_key=getattr(winning_job, "artifact_key", None) or artifact_key,
                     )
                 raise
 
@@ -308,4 +312,5 @@ class AcceptTryOnJobUseCase:
             is_cached=False,
             status_url=f"/api/v1/tryon/jobs/{job.id}",
             result_url=None,
+            artifact_key=artifact_key,
         )

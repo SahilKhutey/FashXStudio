@@ -5,6 +5,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -46,6 +47,7 @@ export default function ExploreScreen() {
   const [filters, setFilters] = useState<SearchFilters>(defaultSearchFilters);
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const debouncedQuery = useDebouncedValue(filters.query, 350);
   const activeFilters = useMemo<SearchFilters>(
@@ -74,11 +76,18 @@ export default function ExploreScreen() {
   const handleSave = async (item: ProductSearchItem) => {
     if (savedIds.has(item.product_id) || savingId === item.product_id) return;
     setSavingId(item.product_id);
+    setSaveError(null);
     try {
       await saveMutation.mutateAsync({
         garmentId: item.product_id,
       });
       setSavedIds((prev) => new Set(prev).add(item.product_id));
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to save garment to closet. Please try again.";
+      setSaveError(message);
     } finally {
       setSavingId(null);
     }
@@ -97,13 +106,14 @@ export default function ExploreScreen() {
           imageUrl={item.primary_image_url}
           priceMinor={priceToMinorUnits(item.price.amount)}
           currency={item.price.currency}
-          tryOnSupported={false}
+          tryOnSupported={item.tryon_supported ?? false}
           saved={isSaved}
           saving={isSaving}
           onOpen={() => router.push(`/garment/${item.product_id}` as never)}
           onSave={() => {
             void handleSave(item);
           }}
+          onTryOn={() => router.push(`/garment/${item.product_id}` as never)}
         />
       </View>
     );
@@ -178,6 +188,19 @@ export default function ExploreScreen() {
           />
         </ScrollView>
       </View>
+
+      {saveError ? (
+        <View style={styles.saveErrorBanner}>
+          <Text style={styles.saveErrorText}>{saveError}</Text>
+          <TouchableOpacity
+            onPress={() => setSaveError(null)}
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss save error"
+          >
+            <Text style={styles.saveErrorDismiss}>Dismiss</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
 
       <FlatList
         data={items}
@@ -259,5 +282,27 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[3],
     color: "#6B7280",
     fontSize: 12,
+  },
+  saveErrorBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#FEF2F2",
+    borderBottomWidth: 1,
+    borderBottomColor: "#FECACA",
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[2],
+    gap: spacing[2],
+  },
+  saveErrorText: {
+    flex: 1,
+    color: "#B91C1C",
+    fontSize: 12,
+    fontWeight: "500",
+  },
+  saveErrorDismiss: {
+    color: "#7F1D1D",
+    fontSize: 12,
+    fontWeight: "700",
   },
 });

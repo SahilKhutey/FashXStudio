@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -7,6 +8,8 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from fashx.core.events import DomainEvent
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(slots=True)
@@ -227,8 +230,12 @@ class SqlOutboxRepository(OutboxRepository):
         )
 
 
-async def run_outbox_worker_once(uow_or_session: Any, storage: Any) -> int:
-    """Executes pending outbox tasks (such as storage.delete_keys and StoragePurgeRequested) and marks them published."""
+async def run_outbox_worker_once(
+    uow_or_session: Any,
+    storage: Any,
+    tryon_dispatcher: Any | None = None,
+) -> int:
+    """Executes pending outbox tasks (storage deletion/purge, vto.job.queued) and marks them published."""
     import inspect
 
     from sqlalchemy import select
@@ -271,6 +278,37 @@ async def run_outbox_worker_once(uow_or_session: Any, storage: Any) -> int:
                     pass
             rec.published_at = now
             processed += 1
+        elif topic == "vto.job.queued":
+            raw_job_id = payload.get("job_id")
+            if not raw_job_id:
+                continue
+            try:
+                job_id = UUID(str(raw_job_id))
+            except (ValueError, TypeError):
+                logger.warning(
+                    "Skipping vto.job.queued outbox record %s with invalid job_id=%r",
+                    getattr(rec, "id", None),
+                    raw_job_id,
+                )
+                continue
+
+            dispatcher = tryon_dispatcher
+            if dispatcher is None:
+                from fashx.tryon.ports_dispatch import CeleryTryOnJobDispatcher
+
+                dispatcher = CeleryTryOnJobDispatcher()
+
+            try:
+                dispatch_res = dispatcher.dispatch(job_id)
+                if inspect.isawaitable(dispatch_res):
+                    dispatch_res = await dispatch_res
+            except Exception as exc:
+                logger.warning("Outbox VTO dispatch failed for job %s: %s", job_id, exc)
+                continue
+
+            if getattr(dispatch_res, "accepted", True):
+                rec.published_at = now
+                processed += 1
 
     await session.flush()
     return processed

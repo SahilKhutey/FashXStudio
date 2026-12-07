@@ -38,6 +38,22 @@ TASK_ROUTES = {
         "queue": "ingest",
         "routing_key": "ingest",
     },
+    "fashx.workers.app.run_due_catalog_syncs": {
+        "queue": "ingest",
+        "routing_key": "ingest",
+    },
+    "fashx.workers.app.sync_shopify_checkpoint": {
+        "queue": "ingest",
+        "routing_key": "ingest",
+    },
+    "fashx.workers.app.process_shopify_webhook_event": {
+        "queue": "ingest",
+        "routing_key": "ingest",
+    },
+    "fashx.workers.app.process_shopify_webhooks": {
+        "queue": "ingest",
+        "routing_key": "ingest",
+    },
     "fashx.workers.app.enrich_garment_task": {
         "queue": "ingest",
         "routing_key": "ingest",

@@ -21,6 +21,7 @@ export const ProductSearchItemSchema = z.object({
   matched_attributes: z.array(z.string()).default([]),
   primary_image_url: z.string().url().nullable().optional().default(null),
   similarity_score: z.number().nullable().optional(),
+  tryon_supported: z.boolean().optional().default(false),
 });
 
 export const ProductSearchResponseSchema = z.object({

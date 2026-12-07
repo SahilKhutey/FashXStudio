@@ -1,10 +1,10 @@
 # FashXStudio: Program Master Roadmap (Phases 0 – 13)
 
 - **Product:** FashXStudio — AI Personal Stylist & Virtual Try-On Platform (Merchant-First B2B2C Discovery)
-- **Current Lifecycle Stage:** **Pre-Pilot Engineering Foundation & Validation** (Master Blueprint Phase 01–02)
-- **Last Updated:** 2026-11-11
-- **Current Branch:** `recovery/rc13.1-governance-correction`
-- **Release Status:** **HOLD** (Software gates implemented; real-world commercial evidence unmeasured per [docs/provenance.md](provenance.md))
+- **Current Lifecycle Stage:** **Phase 13.1–13.2 — MVP Reconciliation, Fit Intelligence & Multi-Provider Parity** (Real-world pilot & cloud deployment pending)
+- **Last Updated:** 2026-12-07
+- **Current Branch:** `feat/phase13-mvp-reconciliation`
+- **Release Status:** **HOLD** (Phase 13.1 P0 fixes tested locally on SQLite; Postgres `-m db`, cloud deploy, live VTO, signed merchant feeds, and physical devices unverified per [docs/provenance.md](provenance.md))
 
 ---
 
@@ -56,11 +56,15 @@ Phase 10: Closed Pilot Framework & Rehearsal (Oct 2026) ────────
 Phase 11: Strategic Evaluation & Architecture Selection (Oct 2026) ─────── [Tag: v1.0-decision]
   ↳ Scorecard decision modeling (Path B B2B2C discovery handoff); commercial traction unverified
 
-Phase 12: Operating Foundation & Governance Consolidation (Oct–Nov 2026) ─ [Tag: v1.1-gate2]
-  ↳ Productization code, multi-tenant widget; Gate 2 scale claims quarantined as rehearsal
+Phase 12: Closed Pilot Framework & Operator Readout (Nov–Dec 2026) ── [PR #39 + 2f17183]
+  ↳ Pilot contracts, fail-closed evaluators, photo upload validation, and admin readout endpoints; real human pilot unrun
 
-Phase 13: Commercial Scale-Out & Live Pilot Deployment (Future Workstream)─ [PLANNING TARGETS]
-  ↳ Live merchant pilot, commercial FASHN key activation, S3 cloud deployment, seed fundraising
+Phase 13: Commercial Validation & MVP Stabilization (13.1–13.4 Active) ── [feat/phase13-mvp-reconciliation]
+  ↳ 13.1: Branch reconciliation, Trivy/Dockerfile/ECS alignment, VTO outbox/consent parity, automated Shopify/catalog sync, mobile shopper fixes
+  ↳ 13.2: Multi-provider issuer parity on /account/*, mobile /fit-profile + consent/unit controls, PDP Fit Guidance/Save/photo recovery, Settings retake & upload 401 refresh
+  ↳ 13.3: PDP ProductSizeChart + unit toggle, active Try-On cancel UI, Explore save error handling & Try On shortcut, staging-validation role guard
+  ↳ 13.4: Post-onboarding /profile route + error recovery + Settings link, Looks Cancelled state & filter, Closet removal error banner
+  ↳ Pending live gates: Postgres CI/alembic, AWS staging deploy, Supabase JWKS, live FASHN API, signed merchant feed, physical devices
 ```
 
 ---
@@ -77,12 +81,12 @@ Phase 13: Commercial Scale-Out & Live Pilot Deployment (Future Workstream)─ [P
 | **Phase 5** | Try-On Engine | FASHN adapter, Mock adapter, watermark, quality gate | Mock default verified; real API inference unverified | `LOCAL` |
 | **Phase 6** | Real Catalog | CSV/XML parsers, dHash deduplication, source registry | Local fixtures verified; live partner feed unverified | `LOCAL` |
 | **Phase 7** | Discovery Feed | Constrained MMR ranker, 11-feature scoring | Synthetic personas verified; human ratings unverified | `LOCAL` |
-| **Phase 8** | Mobile MVP | Expo SDK 57 app, 22 Jest suites (165 tests) | CI/simulator verified; physical device pending | `LOCAL` |
-| **Phase 9** | Hardening & DPDP | Cascading erasure use case, release gate evaluators | Code verified; outside legal counsel unverified | `LOCAL` |
+| **Phase 8** | Mobile MVP | Expo SDK 57 app, 41 Jest suites (263 tests), `tsc`/`eslint` clean, `/profile`, `/fit-profile`, PDP fit/size chart, try-on cancel, looks/closet & explore UX wired | Simulator & Jest verified; physical Android/iOS device pending | `LOCAL` |
+| **Phase 9** | Hardening & DPDP | Cascading erasure use case, worker VTO consent parity, multi-provider `/account/*` issuer parity | Code verified; external counsel review & live DB erasure unverified | `LOCAL` |
 | **Phase 10** | Closed Pilot | Pre-registered pilot plan, metric calculation scripts | Simulated rehearsal in `_simulated/`; live pilot not run | `SIMULATED` |
 | **Phase 11** | Strategy & Decision | 5-way decision model, B2B2C handoff ADR (ADR-0009) | Strategic analysis complete; market traction unverified | `PLANNING_TARGET` |
-| **Phase 12** | 90-Day Productization | Multi-tenant widget backend, release gate evaluator | Code verified; Gate 2 scale metrics quarantined | `SIMULATED` |
-| **Phase 13** | Commercial Scale | Scale-out planning, infrastructure architecture | Future targets; zero commercial revenue achieved | `PLANNING_TARGET` |
+| **Phase 12** | Closed Pilot Prep & Readout | Pilot measurement specs, upload hardening (PR #39), admin readout API | Code/evaluators verified locally; real pilot sessions not conducted | `LOCAL` |
+| **Phase 13** | MVP Stabilization & Validation | **13.1–13.4 Active:** CI/ECS alignment, VTO dispatch, automated catalog/Shopify sync, multi-provider identity parity, Fit & Size Charts, `/profile`, Try-On cancel & mobile UX | Postgres `-m db`, AWS staging, live VTO, signed merchant, devices pending | `LOCAL` |
 
 ---
 

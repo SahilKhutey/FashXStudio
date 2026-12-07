@@ -18,6 +18,7 @@ class Principal:
     user_id: str
     subject: str
     roles: frozenset[str]
+    issuer: str | None = None
 
     @property
     def is_admin(self) -> bool:
@@ -95,6 +96,7 @@ async def get_principal(
         user_id=identity.user_id,
         subject=claims.subject,
         roles=frozenset([identity.role]),
+        issuer=claims.issuer,
     )
 
 
@@ -131,6 +133,7 @@ async def get_optional_principal(
             user_id=identity.user_id,
             subject=claims.subject,
             roles=frozenset([identity.role]),
+            issuer=claims.issuer,
         )
     except Exception:
         return None

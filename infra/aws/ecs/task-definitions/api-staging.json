@@ -4,8 +4,8 @@
   "requiresCompatibilities": ["FARGATE"],
   "cpu": "1024",
   "memory": "2048",
-  "executionRoleArn": "arn:aws:iam::${ACCOUNT_ID}:role/fashx-staging-api-execution",
-  "taskRoleArn": "arn:aws:iam::${ACCOUNT_ID}:role/fashx-staging-app-task",
+  "executionRoleArn": "arn:aws:iam::${ACCOUNT_ID}:role/fashx-staging-ecs-execution-role",
+  "taskRoleArn": "arn:aws:iam::${ACCOUNT_ID}:role/fashx-staging-ecs-task-role",
   "containerDefinitions": [
     {
       "name": "fashx-api",
@@ -32,7 +32,12 @@
         {"name": "DB_POOL_SIZE", "value": "5"},
         {"name": "DB_MAX_OVERFLOW", "value": "2"},
         {"name": "DB_POOL_TIMEOUT_S", "value": "20"},
-        {"name": "AUTH_MODE", "value": "jwks"}
+        {"name": "AUTH_MODE", "value": "jwks"},
+        {"name": "AUTH_AUDIENCE", "value": "authenticated"},
+        {"name": "TRYON_PROVIDER", "value": "mock"},
+        {"name": "CORS_ORIGINS", "value": "[\"https://staging-app.fashxstudio.com\"]"},
+        {"name": "PRIVACY_URL", "value": "https://staging-app.fashxstudio.com/privacy"},
+        {"name": "TERMS_URL", "value": "https://staging-app.fashxstudio.com/terms"}
       ],
       "secrets": [
         {
@@ -42,6 +47,14 @@
         {
           "name": "REDIS_URL",
           "valueFrom": "arn:aws:secretsmanager:ap-south-1:${ACCOUNT_ID}:secret:fashx/staging/redis/url"
+        },
+        {
+          "name": "AUTH_JWKS_URL",
+          "valueFrom": "arn:aws:secretsmanager:ap-south-1:${ACCOUNT_ID}:secret:fashx/staging/auth/jwks-url"
+        },
+        {
+          "name": "AUTH_ISSUER",
+          "valueFrom": "arn:aws:secretsmanager:ap-south-1:${ACCOUNT_ID}:secret:fashx/staging/auth/issuer"
         }
       ],
       "healthCheck": {

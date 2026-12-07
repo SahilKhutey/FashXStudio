@@ -1,37 +1,36 @@
 # FashXStudio: Honest Status
-_Updated: 2026-11-11. Current stage: Pre-pilot engineering foundation and validation audit (Blueprint Phase 01–02). No real users, merchant partners, live vendors, or cloud production accounts exist yet. "Code" means written and tested in CI. In strict adherence to repository governance, a row may show ✅ ONLY with a link to an authentic human evidence card (docs/evidence/)._
+_Updated: 2026-12-07 (`feat/phase13-mvp-reconciliation`). Current stage: Phase 13.1–13.4 MVP Reconciliation, Fit & Size Charts, Profile/Closet/Looks UX & CI Hardening. No real users, signed merchant partners, live paid VTO runs, or verified cloud production deployments exist yet. "Code" means written and tested locally; Postgres/Alembic and AWS runtime verification await CI/cloud execution. In strict adherence to repository governance, a row may show ✅ ONLY with a link to an authentic human evidence card (`docs/evidence/`)._
 
-Legend: 🟢 code and automated tests pass in CI · 🟡 partial · ⬜ not started · ❄️ frozen
+Legend: 🟢 code and local automated tests pass · 🟡 partial / unverified externally · ⬜ not started · ❄️ frozen
 
-| Area | Code & Automated CI Status | Real-World Evidence Status |
+| Area | Code & Automated Check Status | Real-World Evidence Status |
 |:---|:---|:---|
-| **Backend Platform** | 🟢 2,060 tests collected; 1,777 passed (non-frozen); 1,066 unit tests passed; Ruff passed; Mypy clean; Alembic head 0032 verified | None: Local PostgreSQL daemon unstarted (no Docker); verified in CI Postgres 16 container |
-| **Authentication & Identity** | 🟢 LocalJWTVerifier with symmetric secret; default-deny middleware; RBAC | None: No external JWKS provider or Supabase auth tenant connected |
-| **Persistence & Database** | 🟢 SQLAlchemy UOW, 32 linear Alembic revisions to head `0032_tryon_feedback_issue_tags` | None: Production cloud database unverified; local runs use CI container |
-| **Virtual Try-On (VTO)** | 🟢 FASHN API adapter implemented; MockTryOnAdapter active default with preview watermark | None: No vendor account; no live commercial AI image generation ever executed |
-| **Catalog & Ingestion** | 🟢 Multi-source pipeline, normalizer, dHash dedup, source registry, canonical ingestion (05.3), product image pipeline (05.4), catalog database integrity & freshness (05.5), merchant catalog operations (05.6), initial catalog targets (05.7), and end-to-end catalog lifecycle integration & exit gates (05.8) | None: No live merchant feed; local CSV fixtures only; real VLM unmeasured |
-| **Discovery & Personalization** | 🟢 Constrained MMR ranker, 11-feature scoring, fallback embeddings | None: Evaluated on synthetic test personas; zero human relevance ratings |
-| **Mobile Application** | 🟢 22 Jest suites (165 tests); Expo Doctor 20/20 passed; Android Hermes bundle built | None: Simulator and test suite only; unverified on physical hardware |
-| **Infrastructure & Deploy** | 🟢 GitHub Actions CI passing (6/6 jobs); S3/R2 storage adapter implemented | None: Storage defaults to `./.local_storage`; no production cloud environment |
-| **Merchant Platform (B2B & Operations)** | 🟢 Operational control plane (05.6: source connection, schedules, status dashboard, error & quarantine reporting, image permission matrix, takedowns, product overrides & offer removal); feature flag ENABLE_B2B=False for MVP | None: Zero real merchants activated |
-| **Operations & Experiments** | 🟡 Metrics contracts, deterministic experiment hashing, SLO schemas | None: No live production traffic |
-| **Legal & Privacy** | 🟢 DPDP cascading erasure use cases, age gating (18+), consent tracking | None: Draft policies only; external counsel review unverified |
-| **Closed Pilot Execution** | ⬜ Pilot measurement framework pre-registered; evaluators implemented | None: Quarantined simulated scenario only; real human pilot not run |
-| **Commercial Validation** | ⬜ Business model hypothesis defined (ADR-0009 merchant handoff) | None: Zero revenue, zero merchant contracts |
+| **Backend Platform** | 🟢 Phase 13.3 targeted check: 459 passed (15 skipped, 1 xfailed) across `deployment`, `catalog/size_charts`, `tryon/{lifecycle,separation}`, `account`, `security`, `unit/{fit,profile}`, `phase_11`, `phase_12`, `test_erasure`; prior Phase 13.1 full baseline: 2,678 unit + 341 integration passed; Ruff/Bandit clean; Mypy clean (`1,896` files); Alembic 65 revisions to `0065_phase10_merchant_analytics` | None: Local PostgreSQL daemon & Docker absent; `-m db`, `alembic` upgrade/downgrade/check, and `scripts/ci/local_gate.sh` must run in CI Postgres 16 |
+| **Authentication & Identity** | 🟢 `LocalJWTVerifier` + JWKS (`AUTH_MODE=jwks`, `AUTH_AUDIENCE=authenticated`) configured; `Principal.issuer` wired into `/api/v1/account/*` so Supabase JWKS issuers persist cleanly; mobile `uploadPhoto` retries on 401 via Supabase refresh | None: External Supabase JWKS secret and live user signup/login flows unverified against a live project |
+| **Persistence & Database** | 🟢 SQLAlchemy async UoW; 65 Alembic revisions through `0065_phase10_merchant_analytics`; Terraform Secrets Manager resource added for `fashx/<env>/postgres/migration-url` | None: 15 Postgres `TEST_DATABASE_URL` integration tests skipped locally; RDS PostgreSQL migration execution unverified |
+| **Virtual Try-On (VTO)** | 🟢 `AcceptTryOnResult.artifact_key` 500 fixed; `vto.job.queued` outbox relay + immediate Celery dispatch wired; `THIRD_PARTY_VTO_PROCESSING` consent parity enforced in worker; mobile capture uploads `photoId` | None: `TRYON_PROVIDER` defaults to `mock` locally; no live FASHN API credit/call or G3 realism verification executed |
+| **Catalog & Ingestion** | 🟢 Automated Celery Beat sweeps (`catalog-scheduled-sync-5m`, `shopify-webhook-processor-15s`), `ManualSyncService` / `start_shopify_sync` dispatch hooks, and async Shopify webhook processor implemented | None: Zero signed merchant pilot partners or live Shopify OAuth/webhook feeds connected |
+| **Discovery & Personalization** | 🟢 Constrained MMR ranker, 11-feature scoring, and `ProductSearchResultItem.tryon_supported` hydrated in search & Zod schema (`explore.tsx` no longer hardcodes `false`) | None: Human relevance evaluation and pgvector production query benchmark unverified |
+| **Mobile Application** | 🟢 Expo SDK 57 (`expo-doctor` 21/21 passed); `tsc --noEmit` & `eslint --max-warnings 0` clean; 41 Jest suites (263 tests) passed; `expo export` Android bundled (1,677 modules); PDP Fit Guidance + Size Chart, Try-On cancel, Explore/Closet error banners, Looks `Cancelled` state, `/profile`, `/fit-profile`, standalone `/tryon/capture`, and Settings links wired; `openapi.json` matches API (`OpenAPIExact=True`) | None: Simulated/Jest/Hermes checks only; physical Android/iOS hardware verification pending |
+| **Infrastructure & Deploy** | 🟡 Fixed `aquasecurity/trivy-action@v0.28.0` -> `v0.36.0`, added `COPY packages` in `Dockerfile`, guarded `.github/workflows/staging-validation.yml` on `check-role`, aligned 10 ECS task defs + Terraform IAM/Secrets Manager (`S3_BUCKET`, `AUTH_MODE=jwks`) | None: No Docker daemon locally; GitHub Actions staging build/deploy and live AWS ECS/S3 execution pending |
+| **Merchant Platform (B2B & Operations)** | 🟡 Operational control plane & B2B API implemented behind `ENABLE_B2B=false` (production MVP default); `merchant-portal/` dependencies (`node_modules`) not installed locally | None: Zero real merchants activated; portal integration deferred behind MVP merchant pilot |
+| **Operations & Experiments** | 🟡 Pilot admin control plane (`backend/fashx/pilot/ops_router.py`), metrics contracts, and fail-closed readiness evaluators implemented | None: No live staging/production traffic |
+| **Legal & Privacy** | 🟢 DPDP cascading erasure use cases, age gating (`18+`), consent tracking, and worker VTO consent parity checks implemented | None: Draft policies only; external counsel review unverified |
+| **Closed Pilot Execution** | ⬜ Pilot measurement framework (`docs/phase-12/`) pre-registered; Phase 12 operator readout endpoints implemented | None: Quarantined simulated scenario only; zero real shopper sessions run |
+| **Commercial Validation** | ⬜ Business model hypothesis defined (ADR-0009 merchant handoff) | None: Zero revenue, zero signed merchant contracts |
 
 ## Pull request governance status
-- **PR #33 (Recovery/rc13 final market readiness):** Merged into main. Governance evaluation framework consolidated; market release held.
-- **PR #34 (Governance correction & metric reconciliation):** Open on branch `recovery/rc13.1-governance-correction`. CI workflow passed (6/6 jobs green). Includes Phase 02 audit consolidation, engineering standards (`docs/engineering/`), and baseline test reports. Human founder review and merge pending.
-- **Engineering Standards:** Adopted in `docs/engineering/` with root PR template in `.github/PULL_REQUEST_TEMPLATE.md`.
-
+- **PR #33 – PR #39 (`main` @ `94ca7fc0`):** Merged on `origin/main` through PR #39 (`feat/phase04.5-photo-upload`), establishing RC13 market-readiness governance, engineering standards (`docs/engineering/`), Phase 12 artifacts, and photo upload validation.
+- **Active Working Branch (`feat/phase13-mvp-reconciliation`):** Branched from `feat/phase04.5-photo-upload` (`2f17183`), consolidating Phase 12 pilot ops endpoints, selective onboarding fixes (`5da7ff6`, `6a0d3f7`), Phase 13.1 P0 fixes, Phase 13.2 Fit Intelligence + multi-provider account parity, Phase 13.3 PDP size chart + try-on cancel + staging workflow guard, and Phase 13.4 `/profile` route + Looks `Cancelled` state + Closet error UX. Pending CI workflow run on Postgres 16 and human founder PR review.
+- **Phase 13.1 Baseline Report:** [mvp-engineering-baseline-report.md](phase-13/13.1-reconciliation/mvp-engineering-baseline-report.md) and [integration-truth-matrix.md](phase-13/13.1-reconciliation/integration-truth-matrix.md).
 
 ## Release gates
 Single source: [docs/release/gates.md](release/gates.md). All six release gates (G1–G6) remain **NOT MEASURED** and evaluated to **HOLD**. Gates cannot clear without authentic human evidence cards in `docs/evidence/`.
 
 ## Known technical debt
-1. **Virtual Try-On Provider:** `TRYON_PROVIDER` defaults to `mock` (compositing with `PREVIEW ONLY - MOCK VTO` banner). Real FASHN API key not configured.
-2. **Object Storage:** `STORAGE_BACKEND` defaults to `local` (`./.local_storage`). S3/Cloudflare R2 bucket unprovisioned.
-3. **Catalog Feeds:** Relies on local seed fixtures (`curated-seed-catalog.csv`), quarantined from production discovery by ADR 0005. Live brand partner feeds pending.
-4. **Local Postgres/Docker:** Local Windows environment lacks Docker/Postgres daemon; database integration tests run via CI service containers.
-5. **Upstream Advisory:** `pip-audit` reports `PYSEC-2026-1845` against `pytest 8.4.2` (non-blocking in CI; tracked under Issue #21).
-6. **Supabase Erasure Test:** 1 test xfailed (`tests/integration/test_erasure.py`) pending live Supabase auth project credentials.
+1. **Virtual Try-On Provider:** `TRYON_PROVIDER` defaults to `mock` locally; production ECS config sets `fashn_api` via `FASHN_API_KEY` secret, unverified until live AWS + API key test runs.
+2. **Object Storage:** Local dev defaults to `./.local_storage`; ECS task definitions target S3 private buckets with IAM task role, awaiting live AWS smoke verification.
+3. **Catalog Feeds:** Local suite uses fixtures; live partner authorization evidence (`ADR 0005`) and live Shopify merchant stores remain unconfigured.
+4. **Local Postgres/Docker:** Local Windows host lacks Docker/Postgres daemon; `-m db`, Alembic `upgrade/downgrade/check`, `Dockerfile` build, and `scripts/ci/local_gate.sh` remain unverified until CI/Linux execution.
+5. **`merchant-portal/` Local Environment:** Frontend dependencies (`merchant-portal/node_modules`) are absent locally; `ENABLE_B2B=false` remains enforced in production MVP settings.
+6. **Supabase Erasure Test:** 1 test xfailed (`tests/integration/test_erasure.py`) and 15 DB deletion/erasure tests skipped locally (`TEST_DATABASE_URL not set`).

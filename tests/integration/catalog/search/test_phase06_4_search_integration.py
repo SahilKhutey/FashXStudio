@@ -49,6 +49,7 @@ def test_api_search_products_keyword(
     assert "items" in data
     assert data["total"] >= 1
     assert any("Shirt" in it["title"] for it in data["items"])
+    assert isinstance(data["items"][0].get("tryon_supported"), bool)
 
 
 def test_api_search_products_filters(

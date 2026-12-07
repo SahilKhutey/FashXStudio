@@ -88,6 +88,15 @@ class ProcessTryOnJobUseCase:
                 self.storage = None
         self.breaker = breaker
 
+    async def _has_active_vto_consent(self, user_id: UUID) -> bool:
+        """Check active VTO consent (THIRD_PARTY_VTO_PROCESSING with body_photo fallback)."""
+        async with self.profile_uow:
+            if await self.profile_uow.consents.has_consent(
+                user_id, "THIRD_PARTY_VTO_PROCESSING"
+            ):
+                return True
+            return await self.profile_uow.consents.has_consent(user_id, "body_photo")
+
     async def execute(
         self,
         job_id: UUID,
@@ -114,8 +123,7 @@ class ProcessTryOnJobUseCase:
             await self.tryon_uow.commit()
 
         # 2. Check active consent before proceeding
-        async with self.profile_uow:
-            has_consent = await self.profile_uow.consents.has_consent(job.user_id, "body_photo")
+        has_consent = await self._has_active_vto_consent(job.user_id)
         if not has_consent:
             async with self.tryon_uow:
                 await self.tryon_uow.jobs.cancel(job.id, "consent_revoked")
@@ -373,10 +381,7 @@ class ProcessTryOnJobUseCase:
                 )
 
         # Pre-inference consent revalidation (Time-of-use recheck)
-        async with self.profile_uow:
-            has_consent_before_inference = await self.profile_uow.consents.has_consent(
-                job.user_id, "body_photo"
-            )
+        has_consent_before_inference = await self._has_active_vto_consent(job.user_id)
         if not has_consent_before_inference:
             async with self.tryon_uow:
                 await self.tryon_uow.jobs.cancel(job.id, "consent_revoked")
@@ -601,10 +606,7 @@ class ProcessTryOnJobUseCase:
                 failure_reason="job_deleted",
             )
 
-        async with self.profile_uow:
-            has_consent_post = await self.profile_uow.consents.has_consent(
-                job.user_id, "body_photo"
-            )
+        has_consent_post = await self._has_active_vto_consent(job.user_id)
         if not has_consent_post:
             async with self.tryon_uow:
                 await self.tryon_uow.jobs.cancel(job.id, "consent_revoked")
@@ -749,10 +751,7 @@ class ProcessTryOnJobUseCase:
             stored = True
 
             # Consent is checked again after the upload and before DB publication.
-            async with self.profile_uow:
-                has_consent_final = await self.profile_uow.consents.has_consent(
-                    job.user_id, "body_photo"
-                )
+            has_consent_final = await self._has_active_vto_consent(job.user_id)
             if not has_consent_final:
                 raise PermissionError("consent_revoked")
 

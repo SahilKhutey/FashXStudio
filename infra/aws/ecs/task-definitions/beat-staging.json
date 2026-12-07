@@ -4,8 +4,8 @@
   "requiresCompatibilities": ["FARGATE"],
   "cpu": "512",
   "memory": "1024",
-  "executionRoleArn": "arn:aws:iam::${ACCOUNT_ID}:role/fashx-staging-beat-execution",
-  "taskRoleArn": "arn:aws:iam::${ACCOUNT_ID}:role/fashx-staging-app-task",
+  "executionRoleArn": "arn:aws:iam::${ACCOUNT_ID}:role/fashx-staging-ecs-execution-role",
+  "taskRoleArn": "arn:aws:iam::${ACCOUNT_ID}:role/fashx-staging-ecs-task-role",
   "containerDefinitions": [
     {
       "name": "fashx-beat",
@@ -28,12 +28,26 @@
         {"name": "S3_BUCKET", "value": "fashx-staging-private-${ACCOUNT_ID}"},
         {"name": "S3_REGION", "value": "ap-south-1"},
         {"name": "S3_USE_IAM_ROLE", "value": "true"},
-        {"name": "DB_SSL_CA_FILE", "value": "/etc/ssl/certs/aws-rds-global-bundle.pem"}
+        {"name": "DB_SSL_CA_FILE", "value": "/etc/ssl/certs/aws-rds-global-bundle.pem"},
+        {"name": "AUTH_MODE", "value": "jwks"},
+        {"name": "AUTH_AUDIENCE", "value": "authenticated"},
+        {"name": "TRYON_PROVIDER", "value": "mock"},
+        {"name": "CORS_ORIGINS", "value": "[\"https://staging-app.fashxstudio.com\"]"},
+        {"name": "PRIVACY_URL", "value": "https://staging-app.fashxstudio.com/privacy"},
+        {"name": "TERMS_URL", "value": "https://staging-app.fashxstudio.com/terms"}
       ],
       "secrets": [
         {
           "name": "REDIS_URL",
           "valueFrom": "arn:aws:secretsmanager:ap-south-1:${ACCOUNT_ID}:secret:fashx/staging/redis/url"
+        },
+        {
+          "name": "AUTH_JWKS_URL",
+          "valueFrom": "arn:aws:secretsmanager:ap-south-1:${ACCOUNT_ID}:secret:fashx/staging/auth/jwks-url"
+        },
+        {
+          "name": "AUTH_ISSUER",
+          "valueFrom": "arn:aws:secretsmanager:ap-south-1:${ACCOUNT_ID}:secret:fashx/staging/auth/issuer"
         }
       ],
       "logConfiguration": {

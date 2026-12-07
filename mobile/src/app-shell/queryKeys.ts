@@ -14,4 +14,6 @@ export const queryKeys = {
     ["tryon", "job", userId, jobId] as const,
   derivedProfile: (userId: string | null) =>
     ["derivedProfile", userId] as const,
+  productSizeChart: (productId: string, unit: string) =>
+    ["productSizeChart", productId, unit] as const,
 };

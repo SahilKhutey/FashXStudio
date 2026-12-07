@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { QueryClient, useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 import { UserMe, useAuthStore } from "../features/auth/authStore";
 
@@ -26,12 +26,28 @@ export function useConfig() {
 
 export function useMe(enabled = true) {
   const hasSession = useAuthStore((s) => s.hasSession);
+  const setMe = useAuthStore((s) => s.setMe);
   return useQuery({
     queryKey: ["me"],
-    queryFn: () => api<UserMe>("/me"),
+    queryFn: async () => {
+      const data = await api<UserMe>("/me");
+      setMe(data);
+      return data;
+    },
     enabled: enabled && hasSession,
     staleTime: 30 * 1000,
   });
+}
+
+export async function syncMeState(qc: QueryClient): Promise<void> {
+  try {
+    const updatedMe = await api<UserMe>("/me");
+    qc.setQueryData(["me"], updatedMe);
+    useAuthStore.getState().setMe(updatedMe);
+  } catch {
+    // Fallback to query invalidation
+  }
+  await qc.invalidateQueries({ queryKey: ["me"] });
 }
 
 export interface UserPhotoItem {

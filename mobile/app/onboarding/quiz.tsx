@@ -13,6 +13,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
 import { api } from "../../src/api/client";
+import { syncMeState } from "../../src/api/hooks";
 import { isDevTokenEnabled } from "../../src/lib/env";
 
 export interface StyleQuizItem {
@@ -67,11 +68,13 @@ export default function StyleQuizScreen() {
     mutationFn: () =>
       api("/onboarding/style-quiz/picks", {
         method: "POST",
-        body: JSON.stringify({ garment_ids: [...picked] }),
+        body: JSON.stringify({
+          picks: [...picked].map((id) => ({ garment_id: id, liked: true })),
+        }),
       }),
     onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ["me"] });
-      router.push("/onboarding/capture");
+      await syncMeState(qc);
+      router.replace("/onboarding/capture");
     },
   });
 
@@ -117,8 +120,8 @@ export default function StyleQuizScreen() {
             accessibilityRole="button"
             accessibilityLabel={t("quiz.skipDev")}
             onPress={async () => {
-              await qc.invalidateQueries({ queryKey: ["me"] });
-              router.push("/onboarding/capture");
+              await syncMeState(qc);
+              router.replace("/onboarding/capture");
             }}
             style={styles.devSkipButton}
           >

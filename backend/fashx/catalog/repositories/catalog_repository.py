@@ -114,10 +114,11 @@ class CanonicalGarmentRepository(BaseRepository[CanonicalGarment]):
             .where(
                 CatalogSource.status == "cleared",
                 CatalogSource.rights_display.is_(True),
-                MerchantProduct.status == "active",
+                MerchantProduct.status.in_(("active", "ACTIVE")),
                 CanonicalGarment.active.is_(True),
                 CanonicalGarment.in_stock.is_(True),
                 MerchantOffer.in_stock.is_(True),
+                MerchantOffer.takedown_status == "NONE",
             )
             .distinct()
             .limit(limit)

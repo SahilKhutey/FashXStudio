@@ -15,6 +15,7 @@ import {
   useJob,
   useTryOnFeedback,
   useRetryTryOn,
+  useCancelTryOn,
 } from "../../src/features/tryon/useTryOn";
 import { useSaveToWardrobe } from "../../src/features/wardrobe/hooks";
 import { Chip } from "../../src/components/Chip";
@@ -57,6 +58,7 @@ export default function TryOnJobScreen() {
   const { mutate: submitFeedback, isPending: isSubmittingFeedback } = useTryOnFeedback();
   const { mutate: saveToWardrobe, isPending: isSavingWardrobe } = useSaveToWardrobe();
   const { mutateAsync: retryTryOn, isPending: isRetrying } = useRetryTryOn();
+  const { mutateAsync: cancelTryOn, isPending: isCancelling } = useCancelTryOn();
 
   const [showingBefore, setShowingBefore] = useState(false);
   const [selectedRating, setSelectedRating] = useState<number | null>(null);
@@ -66,10 +68,16 @@ export default function TryOnJobScreen() {
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [imageLoadFailed, setImageLoadFailed] = useState(false);
   const [retryError, setRetryError] = useState<string | null>(null);
+  const [cancelError, setCancelError] = useState<string | null>(null);
 
   useEffect(() => {
     setImageLoadFailed(false);
   }, [job?.result_url]);
+
+  useEffect(() => {
+    setCancelError(null);
+    setRetryError(null);
+  }, [jobId]);
 
   const handleSelectRating = (rating: number) => {
     if (feedbackSent) return;
@@ -139,6 +147,20 @@ export default function TryOnJobScreen() {
     }
   };
 
+  const handleCancel = async () => {
+    if (!jobId || isCancelling) return;
+    setCancelError(null);
+    try {
+      await cancelTryOn(jobId);
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Unable to cancel try-on job. Please try again.";
+      setCancelError(message);
+    }
+  };
+
   if (isLoading) {
     return (
       <View style={styles.centerContainer}>
@@ -195,14 +217,39 @@ export default function TryOnJobScreen() {
           <Text style={styles.progressSubtitle}>
             Pipeline phase: {job.status}
           </Text>
+          {cancelError && <Text style={styles.errorText}>{cancelError}</Text>}
+          <TouchableOpacity
+            style={[
+              styles.cancelActionButton,
+              isCancelling && styles.submitFeedbackDisabled,
+            ]}
+            onPress={() => {
+              void handleCancel();
+            }}
+            disabled={isCancelling}
+            accessibilityRole="button"
+            accessibilityLabel="Cancel try-on"
+          >
+            {isCancelling ? (
+              <ActivityIndicator color="#111827" />
+            ) : (
+              <Text style={styles.cancelActionButtonText}>
+                {t("common.cancel")} try-on
+              </Text>
+            )}
+          </TouchableOpacity>
         </View>
       )}
 
-      {/* Failed state */}
+      {/* Failed / cancelled state */}
       {isFailed && (
         <View style={styles.failedContainer}>
           <Text style={styles.failedIcon}>⚠️</Text>
-          <Text style={styles.failedTitle}>{t("tryon.statusFailed")}</Text>
+          <Text style={styles.failedTitle}>
+            {job.status === "cancelled"
+              ? "Try-on cancelled"
+              : t("tryon.statusFailed")}
+          </Text>
           {job.failure_reason && (
             <Text style={styles.failedReason}>Reason: {job.failure_reason}</Text>
           )}
@@ -474,6 +521,21 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: "#6B7280",
     textTransform: "capitalize",
+    marginBottom: 16,
+  },
+  cancelActionButton: {
+    marginTop: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#D1D5DB",
+    backgroundColor: "#FFFFFF",
+  },
+  cancelActionButtonText: {
+    color: "#111827",
+    fontSize: 14,
+    fontWeight: "600",
   },
   failedContainer: {
     flex: 1,

@@ -11,14 +11,12 @@ import {
 } from "react-native";
 import { CameraView, CameraType, useCameraPermissions } from "expo-camera";
 import * as ImagePicker from "expo-image-picker";
-import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useMe } from "../../src/api/hooks";
-import { uploadPhoto, UploadPhotoResult } from "../../src/lib/upload";
+import { useMe, syncMeState } from "../../src/api/hooks";
+import { prepareAndUploadPhoto, UploadPhotoResult } from "../../src/lib/upload";
 import { rejectKey } from "../../src/lib/qualityReasons";
-import { cleanupFiles } from "../../src/lib/fileCleanup";
 
 type CaptureState = "tips" | "camera" | "uploading" | "result";
 
@@ -49,22 +47,14 @@ export default function CaptureScreen() {
     setUploadError(null);
     setUploadResult(null);
 
-    let preparedUri: string | null = null;
     try {
-      const manip = await manipulateAsync(
-        rawUri,
-        [{ resize: { width: 2048 } }],
-        { compress: 0.9, format: SaveFormat.JPEG }
-      );
-      preparedUri = manip.uri;
-
-      const res = await uploadPhoto(me.user_id, preparedUri, (p) => {
+      const res = await prepareAndUploadPhoto(me.user_id, rawUri, (p) => {
         setProgress(p);
       });
 
       setUploadResult(res);
       if (res.status === "accepted") {
-        await qc.invalidateQueries({ queryKey: ["me"] });
+        await syncMeState(qc);
       }
       setState("result");
     } catch (err: any) {
@@ -80,9 +70,6 @@ export default function CaptureScreen() {
       const reason = err?.reject_reason || err?.reason || err?.message;
       setUploadError(reason || "generic");
       setState("result");
-    } finally {
-      // Fail-closed storage hygiene: strict cleanup of raw and intermediate files
-      await cleanupFiles([rawUri, preparedUri]);
     }
   };
 

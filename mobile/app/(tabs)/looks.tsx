@@ -26,6 +26,7 @@ const STATUS_FILTERS = [
   { id: "completed", label: "Completed" },
   { id: "processing", label: "Processing" },
   { id: "failed", label: "Failed" },
+  { id: "cancelled", label: "Cancelled" },
 ];
 
 function formatDate(isoDate?: string | null): string {
@@ -70,10 +71,13 @@ export default function LooksScreen() {
   const renderItem = ({ item }: { item: TryOnJobListItem }) => {
     const isCompleted = item.status === "completed";
     const isFailed = item.status === "failed";
+    const isCancelled = item.status === "cancelled";
     const statusColor = isCompleted
       ? colors.success
       : isFailed
       ? colors.danger
+      : isCancelled
+      ? colors.textSecondary
       : colors.info;
 
     return (
@@ -95,7 +99,7 @@ export default function LooksScreen() {
           ) : (
             <View style={styles.thumbnailPlaceholder}>
               <Text style={styles.thumbnailIcon}>
-                {isFailed ? "⚠️" : "✨"}
+                {isFailed ? "⚠️" : isCancelled ? "⊘" : "✨"}
               </Text>
             </View>
           )}

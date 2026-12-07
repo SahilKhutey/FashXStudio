@@ -8,10 +8,11 @@ import {
   Platform,
   Pressable,
 } from "react-native";
-import { useRouter } from "expo-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { type Href, useRouter } from "expo-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "../../src/features/auth/authStore";
 import { useDerivedProfile, type UserPhotoItem } from "../../src/api/hooks";
+import { fitProfileApi } from "../../src/features/fit-profile/api/fitProfileApi";
 import { api } from "../../src/api/client";
 import { queryKeys } from "../../src/app-shell/queryKeys";
 import { useDesignTokens } from "../../src/design-system/useDesignTokens";
@@ -32,6 +33,12 @@ export default function SettingsScreen() {
     userId,
     Boolean(userId)
   );
+  const { data: fitProfile } = useQuery({
+    queryKey: ["fitProfile", userId],
+    queryFn: fitProfileApi.getProfile,
+    enabled: Boolean(userId),
+    staleTime: 30 * 1000,
+  });
 
   const [isDeletingPhoto, setIsDeletingPhoto] = useState(false);
   const [isRevokingConsent, setIsRevokingConsent] = useState(false);
@@ -242,7 +249,7 @@ export default function SettingsScreen() {
               <Button
                 title="Retake Portrait"
                 variant="outline"
-                onPress={() => router.push("/onboarding/capture")}
+                onPress={() => router.push("/tryon/capture")}
                 style={{ flex: 1 }}
               />
               <Button
@@ -263,10 +270,59 @@ export default function SettingsScreen() {
             <Button
               title="Upload Reference Portrait"
               variant="primary"
-              onPress={() => router.push("/onboarding/capture")}
+              onPress={() => router.push("/tryon/capture")}
             />
           </View>
         )}
+      </View>
+
+      {/* 2b. Fit Profile & Body Measurements Card */}
+      <View
+        style={[
+          styles.card,
+          {
+            backgroundColor: colors.surface,
+            borderRadius: radius.lg,
+            borderColor: colors.border,
+          },
+        ]}
+        testID="fit-profile-card"
+      >
+        <SectionHeader
+          title="Fit Profile & Measurements"
+          subtitle="Manage body measurements and size recommendation consent"
+        />
+        <View style={styles.rowBetween}>
+          <AppText variant="body" style={styles.boldLabel}>
+            Profile Status
+          </AppText>
+          <Badge
+            label={
+              fitProfile?.status === "PROFILE_READY" ? "READY" : "INCOMPLETE"
+            }
+            variant={
+              fitProfile?.status === "PROFILE_READY" ? "success" : "neutral"
+            }
+          />
+        </View>
+        <AppText variant="caption" color="textSecondary" style={{ marginTop: 4, marginBottom: spacing[3] }}>
+          {fitProfile?.measurements?.length
+            ? `${fitProfile.measurements.length} saved body measurement(s) · Default fit: ${fitProfile.default_fit_preference}`
+            : "Add body measurements to unlock size chart recommendations."}
+        </AppText>
+        <Button
+          title="Manage Fit Profile"
+          variant="outline"
+          onPress={() => router.push("/fit-profile" as Href)}
+          accessibilityLabel="Manage fit profile and measurements"
+        />
+        <Button
+          title="Edit Style & Budget Preferences"
+          variant="secondary"
+          onPress={() => router.push("/profile" as Href)}
+          accessibilityLabel="Edit style and shopping preferences"
+          style={{ marginTop: spacing[2] }}
+        />
       </View>
 
       {/* 3. DPDP Privacy & Consent Controls */}
@@ -328,6 +384,33 @@ export default function SettingsScreen() {
           <Badge
             label={profile?.consents?.measurements ? "GRANTED" : "NOT GRANTED"}
             variant={profile?.consents?.measurements ? "success" : "neutral"}
+          />
+        </View>
+
+        <View style={[styles.consentItem, { borderBottomColor: colors.border }]}>
+          <View style={styles.consentTextGroup}>
+            <AppText variant="body" style={styles.boldLabel}>
+              Fit Profile &amp; Size Guidance
+            </AppText>
+            <AppText variant="caption" color="textSecondary">
+              Body measurement storage and size chart evaluation
+            </AppText>
+          </View>
+          <Badge
+            label={
+              (fitProfile?.consents?.fit_profile_storage ?? profile?.consents?.fit_profile_storage) &&
+              (fitProfile?.consents?.fit_recommendation_processing ??
+                profile?.consents?.fit_recommendation_processing)
+                ? "GRANTED"
+                : "NOT GRANTED"
+            }
+            variant={
+              (fitProfile?.consents?.fit_profile_storage ?? profile?.consents?.fit_profile_storage) &&
+              (fitProfile?.consents?.fit_recommendation_processing ??
+                profile?.consents?.fit_recommendation_processing)
+                ? "success"
+                : "neutral"
+            }
           />
         </View>
 

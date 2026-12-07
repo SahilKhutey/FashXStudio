@@ -30,6 +30,11 @@ from fashx.security.deps import Principal, get_principal
 router = APIRouter(prefix="/account", tags=["account"])
 
 
+def _provider_for(principal: Principal) -> str:
+    issuer = getattr(principal, "issuer", None)
+    return issuer.strip() if isinstance(issuer, str) and issuer.strip() else "cognito"
+
+
 def get_account_service(db: AsyncSession = Depends(get_db_session)) -> AccountService:
     repo = AccountRepository(db)
     return AccountService(repo)
@@ -47,7 +52,7 @@ async def provision_account(
 ) -> AccountProvisionResponse:
     preferred_id = UUID(principal.user_id) if principal.user_id else None
     return await service.provision_account(
-        provider="cognito",
+        provider=_provider_for(principal),
         provider_subject=principal.subject,
         req=req,
         preferred_user_id=preferred_id,
@@ -68,7 +73,7 @@ async def get_my_account(
         user_id=user_id,
         roles=sorted(principal.roles),
         subject=principal.subject,
-        provider="cognito",
+        provider=_provider_for(principal),
     )
 
 
@@ -87,7 +92,7 @@ async def request_email_change(
         user_id=user_id,
         req=req,
         subject=principal.subject,
-        provider="cognito",
+        provider=_provider_for(principal),
     )
 
 
@@ -106,7 +111,7 @@ async def confirm_email_change(
         user_id=user_id,
         req=req,
         subject=principal.subject,
-        provider="cognito",
+        provider=_provider_for(principal),
     )
 
 
@@ -125,6 +130,7 @@ async def disable_account(
         user_id=user_id,
         subject=principal.subject,
         req=req,
+        provider=_provider_for(principal),
     )
 
 
@@ -144,6 +150,7 @@ async def request_account_deletion(
         user_id=user_id,
         subject=principal.subject,
         storage=storage,
+        provider=_provider_for(principal),
     )
 
 
@@ -160,7 +167,7 @@ async def get_account_deletion_status(
     return await service.get_deletion_status(
         user_id=user_id,
         subject=principal.subject,
-        provider="cognito",
+        provider=_provider_for(principal),
     )
 
 
@@ -177,4 +184,5 @@ async def revoke_all_sessions(
     return await service.revoke_all_sessions(
         user_id=user_id,
         subject=principal.subject,
+        provider=_provider_for(principal),
     )

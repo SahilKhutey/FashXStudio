@@ -40,7 +40,10 @@ echo "S3 Bucket $BUCKET_NAME check completed."
 # 6. Secrets Check
 echo "[6/6] Checking Secrets Manager Secrets..."
 aws secretsmanager describe-secret --secret-id "fashx/${ENVIRONMENT}/postgres/database-url" --region "$AWS_REGION" --query 'Name' --output text 2>/dev/null || echo "Secret database-url: NOT_FOUND"
+aws secretsmanager describe-secret --secret-id "fashx/${ENVIRONMENT}/postgres/migration-url" --region "$AWS_REGION" --query 'Name' --output text 2>/dev/null || echo "Secret migration-url: NOT_FOUND"
 aws secretsmanager describe-secret --secret-id "fashx/${ENVIRONMENT}/redis/url" --region "$AWS_REGION" --query 'Name' --output text 2>/dev/null || echo "Secret redis/url: NOT_FOUND"
+aws secretsmanager describe-secret --secret-id "fashx/${ENVIRONMENT}/auth/jwks-url" --region "$AWS_REGION" --query 'Name' --output text 2>/dev/null || echo "Secret auth/jwks-url: NOT_FOUND"
+aws secretsmanager describe-secret --secret-id "fashx/${ENVIRONMENT}/auth/issuer" --region "$AWS_REGION" --query 'Name' --output text 2>/dev/null || echo "Secret auth/issuer: NOT_FOUND"
 
 echo "=========================================================="
 echo " Environment Validation Sequence Finished"

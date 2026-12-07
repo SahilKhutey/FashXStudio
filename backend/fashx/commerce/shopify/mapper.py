@@ -106,6 +106,7 @@ def map_shopify_product(
     return {
         "source_id": source_id,
         "source_product_id": product["id"],
+        "handle": product.get("handle"),
         "title": title,
         "description": product.get("description"),
         "brand": product.get("vendor"),
@@ -116,3 +117,136 @@ def map_shopify_product(
         "variants": variants,
         "images": images,
     }
+
+
+def _extract_shopify_sizes(variants: list[dict[str, Any]]) -> tuple[str, ...]:
+    sizes: list[str] = []
+    for v in variants:
+        title = str(v.get("title") or "").strip()
+        if title and title.lower() != "default title" and title not in sizes:
+            sizes.append(title)
+    return tuple(sizes)
+
+
+def shopify_mapped_to_source_product(
+    mapped: dict[str, Any],
+    *,
+    source_slug: str,
+    shop_domain: str,
+    currency: str = "INR",
+    image_rights: str = "partner_authorized",
+    tryon_rights: bool = True,
+) -> Any:
+    """Convert a mapped Shopify GraphQL product dict into canonical SourceProduct."""
+    from fashx.catalog.acquisition.contract import SourceProduct
+
+    variants = list(mapped.get("variants") or [])
+    first_price: Decimal | None = None
+    eff_currency = currency
+    in_stock = True
+    if variants:
+        for v in variants:
+            if v.get("price") is not None and first_price is None:
+                first_price = v["price"]
+            if v.get("currency") and eff_currency == currency:
+                eff_currency = str(v["currency"])
+        in_stock = any(bool(v.get("available_for_sale", False)) for v in variants)
+
+    source_status = str(mapped.get("source_status") or "ACTIVE").upper()
+    if source_status != "ACTIVE":
+        in_stock = False
+
+    price_minor = int((first_price * Decimal("100")).quantize(Decimal("1"))) if first_price is not None else 0
+    handle = str(mapped.get("handle") or "").strip()
+    product_url = str(mapped.get("merchant_product_url") or "").strip()
+    if not product_url:
+        product_url = f"https://{shop_domain}/products/{handle}" if handle else f"https://{shop_domain}"
+
+    images = list(mapped.get("images") or [])
+    image_url = images[0].get("source_image_url") if images else None
+    category = str(mapped.get("merchant_product_type") or "").strip() or "tops"
+
+    return SourceProduct(
+        source_slug=source_slug,
+        source_product_id=str(mapped["source_product_id"]),
+        title=str(mapped["title"]),
+        category=category,
+        price_minor=price_minor,
+        currency=eff_currency,
+        product_url=product_url,
+        brand=mapped.get("brand"),
+        description=mapped.get("description"),
+        image_url=image_url,
+        in_stock=in_stock,
+        sizes=_extract_shopify_sizes(variants),
+        image_rights=image_rights,
+        tryon_rights=tryon_rights,
+        raw_attributes={"shopify_status": source_status, "handle": handle},
+    )
+
+
+def shopify_webhook_product_to_source_product(
+    payload: dict[str, Any],
+    *,
+    source_slug: str,
+    shop_domain: str,
+    currency: str = "INR",
+    image_rights: str = "partner_authorized",
+    tryon_rights: bool = True,
+) -> Any:
+    """Convert a Shopify REST webhook product payload (create/update) into SourceProduct."""
+    raw_id = payload.get("admin_graphql_api_id") or payload.get("id")
+    if not raw_id:
+        raise ValueError("SHOPIFY_WEBHOOK_PRODUCT_ID_MISSING")
+
+    title = str(payload.get("title") or "").strip()
+    if not title:
+        raise ValueError("SHOPIFY_PRODUCT_TITLE_MISSING")
+
+    raw_variants = list(payload.get("variants") or [])
+    variants: list[dict[str, Any]] = []
+    for rv in raw_variants:
+        qty = rv.get("inventory_quantity")
+        inv_policy = rv.get("inventory_policy")
+        tracked = rv.get("inventory_management") is not None
+        available = True if (not tracked or inv_policy == "continue" or (qty is not None and int(qty) > 0)) else False
+        variants.append(
+            {
+                "source_variant_id": str(rv.get("admin_graphql_api_id") or rv.get("id") or ""),
+                "title": rv.get("title"),
+                "sku": rv.get("sku"),
+                "price": parse_money(str(rv["price"])) if rv.get("price") is not None else None,
+                "currency": currency,
+                "available_for_sale": available,
+            }
+        )
+
+    raw_images = list(payload.get("images") or [])
+    if not raw_images and isinstance(payload.get("image"), dict):
+        raw_images = [payload["image"]]
+    images = [
+        {"source_image_url": img.get("src") or img.get("url")}
+        for img in raw_images
+        if isinstance(img, dict) and (img.get("src") or img.get("url"))
+    ]
+
+    mapped = {
+        "source_product_id": str(raw_id),
+        "handle": payload.get("handle"),
+        "title": title,
+        "description": payload.get("body_html") or payload.get("description"),
+        "brand": payload.get("vendor"),
+        "merchant_product_type": payload.get("product_type"),
+        "source_status": payload.get("status") or "ACTIVE",
+        "merchant_product_url": payload.get("online_store_url") or payload.get("onlineStoreUrl"),
+        "variants": variants,
+        "images": images,
+    }
+    return shopify_mapped_to_source_product(
+        mapped,
+        source_slug=source_slug,
+        shop_domain=shop_domain,
+        currency=currency,
+        image_rights=image_rights,
+        tryon_rights=tryon_rights,
+    )

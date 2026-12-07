@@ -16,8 +16,9 @@ import { supabase } from "../../src/lib/supabase";
 export default function VerifyScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const params = useLocalSearchParams<{ email: string }>();
+  const params = useLocalSearchParams<{ email: string; mode?: string }>();
   const email = params.email || "";
+  const isSignup = params.mode === "signup";
 
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
@@ -47,7 +48,7 @@ export default function VerifyScreen() {
       const { data, error } = await supabase.auth.verifyOtp({
         email,
         token: trimmedCode,
-        type: "email",
+        type: isSignup ? "signup" : "email",
       });
 
       if (error || !data.session) {
@@ -69,10 +70,15 @@ export default function VerifyScreen() {
     setErrorMessage(null);
 
     try {
-      const { error } = await supabase.auth.signInWithOtp({
-        email,
-        options: { shouldCreateUser: false },
-      });
+      const { error } = isSignup
+        ? await supabase.auth.resend({
+            type: "signup",
+            email,
+          })
+        : await supabase.auth.signInWithOtp({
+            email,
+            options: { shouldCreateUser: false },
+          });
       if (error) {
         setErrorMessage(error.message);
       } else {

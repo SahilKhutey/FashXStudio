@@ -15564,6 +15564,11 @@ export interface components {
             primary_image_url?: string | null;
             /** Similarity Score */
             similarity_score?: number | null;
+            /**
+             * Tryon Supported
+             * @default false
+             */
+            tryon_supported: boolean;
         };
         /**
          * ProductSizeChartResponse

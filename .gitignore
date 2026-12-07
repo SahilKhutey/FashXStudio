@@ -42,10 +42,10 @@ coverage.xml
 htmlcov/
 # catalog_seed/ (tracked for reproducible fixture catalog)
 
-# Secrets / credentials
+# Secrets / credentials (anchor to repo root so infra/aws/terraform/modules/secrets/ remains tracked)
 *.pem
 *.key
-secrets/
+/secrets/
 
 # Generated
 *.log

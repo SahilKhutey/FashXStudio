@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
@@ -13,6 +15,7 @@ from database.models.catalog_operations import (
     AuditActorRole,
     AuditOutcome,
 )
+from fashx.catalog.acquisition.automation_service import enqueue_catalog_ingestion
 from fashx.catalog.errors import CatalogAuthorizationError
 from fashx.catalog.operations.schemas import (
     ManualSyncRequest,
@@ -22,9 +25,15 @@ from fashx.catalog.operations.source_audit_service import SourceAuditService
 
 
 class ManualSyncService:
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(
+        self,
+        session: AsyncSession,
+        *,
+        dispatch_sync: Callable[[UUID, UUID], Any] | None = None,
+    ) -> None:
         self.session = session
         self.audit_service = SourceAuditService(session)
+        self._dispatch_sync = dispatch_sync or enqueue_catalog_ingestion
 
     async def trigger_sync(
         self,
@@ -131,6 +140,7 @@ class ManualSyncService:
 
         await self.session.commit()
         await self.session.refresh(new_run)
+        self._dispatch_sync(source.id, new_run.id)
 
         return ManualSyncResponse(
             run_id=new_run.id,

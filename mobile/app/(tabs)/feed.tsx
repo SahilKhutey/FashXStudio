@@ -49,6 +49,7 @@ export default function FeedScreen() {
   const [activeCategory, setActiveCategory] = useState("all");
   const [savedGarmentIds, setSavedGarmentIds] = useState<Set<string>>(new Set());
   const [savingGarmentId, setSavingGarmentId] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const {
     data,
@@ -105,12 +106,15 @@ export default function FeedScreen() {
     const garmentId = item.garment_id;
     if (savedGarmentIds.has(garmentId) || savingGarmentId === garmentId) return;
 
+    setSaveError(null);
     setSavingGarmentId(garmentId);
     try {
       await saveToWardrobe({
         garmentId,
       });
       setSavedGarmentIds((prev) => new Set(prev).add(garmentId));
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : "Unable to save garment.");
     } finally {
       setSavingGarmentId(null);
     }
@@ -228,6 +232,19 @@ export default function FeedScreen() {
           ))}
         </ScrollView>
       </View>
+
+      {saveError && (
+        <View
+          style={[
+            styles.relaxedBanner,
+            { backgroundColor: "#FEF2F2", borderBottomColor: "#FECACA" },
+          ]}
+        >
+          <AppText variant="caption" style={{ color: "#B91C1C" }}>
+            {saveError}
+          </AppText>
+        </View>
+      )}
 
       {relaxedFilters.length > 0 && (
         <View

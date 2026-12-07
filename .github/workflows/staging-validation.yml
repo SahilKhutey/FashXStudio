@@ -46,60 +46,77 @@ jobs:
         if: steps.check-role.outputs.configured == 'true'
         run: aws sts get-caller-identity
 
+      - name: Report Skipped Live Staging Validation
+        if: steps.check-role.outputs.configured != 'true'
+        run: |
+          echo "AWS staging role is not configured; live staging validation skipped."
+
       - name: Set up Python 3.12
+        if: steps.check-role.outputs.configured == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Install Dependencies
+        if: steps.check-role.outputs.configured == 'true'
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
 
       - name: Validate API Deployment Health
+        if: steps.check-role.outputs.configured == 'true'
         env:
           STAGING_API_URL: ${{ vars.API_BASE_STAGING || vars.API_BASE || 'http://127.0.0.1:8000' }}
         run: |
           python scripts/staging/validate_deployment.py --base-url "$STAGING_API_URL"
 
       - name: Validate Database Connectivity & Schema
+        if: steps.check-role.outputs.configured == 'true'
         run: |
           python scripts/staging/validate_database.py
 
       - name: Validate Redis & Queue Connectivity
+        if: steps.check-role.outputs.configured == 'true'
         run: |
           python scripts/staging/validate_redis.py
 
       - name: Validate Storage Connectivity & Isolation
+        if: steps.check-role.outputs.configured == 'true'
         run: |
           python scripts/staging/validate_storage.py
 
       - name: Validate Background Worker Execution
+        if: steps.check-role.outputs.configured == 'true'
         run: |
           python scripts/staging/validate_workers.py
 
       - name: Validate Migrations State
+        if: steps.check-role.outputs.configured == 'true'
         run: |
           python scripts/staging/validate_migrations.py
 
       - name: Validate Log Formatting & Redaction
+        if: steps.check-role.outputs.configured == 'true'
         run: |
           python scripts/staging/validate_logs.py
 
       - name: Validate Restart & Recovery Configuration
+        if: steps.check-role.outputs.configured == 'true'
         run: |
           python scripts/staging/validate_restart.py
 
       - name: Validate Backup & Restore Policy
+        if: steps.check-role.outputs.configured == 'true'
         run: |
           python scripts/staging/validate_backup_restore.py
 
       - name: Validate Rollback Readiness
+        if: steps.check-role.outputs.configured == 'true'
         run: |
           python scripts/staging/validate_rollback.py
 
       - name: Generate Consolidated Validation Report
-        if: always()
+        if: always() && steps.check-role.outputs.configured == 'true'
         run: |
           python scripts/staging/generate_report.py
 

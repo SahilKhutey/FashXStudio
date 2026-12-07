@@ -208,6 +208,14 @@ if Celery is not None:
                 "task": "fashx.workers.app.run_retention_jobs",
                 "schedule": 86400.0,
             },
+            "catalog-scheduled-sync-5m": {
+                "task": "fashx.workers.app.run_due_catalog_syncs",
+                "schedule": 300.0,
+            },
+            "shopify-webhook-processor-15s": {
+                "task": "fashx.workers.app.process_shopify_webhooks",
+                "schedule": 15.0,
+            },
         },
     }
     if broker_use_ssl is not None:
@@ -310,11 +318,13 @@ def process_tryon_job(self, job_id_str: str) -> dict:
     time_limit=600,
     ignore_result=True,
 )
-def ingest_catalog_feed(self, source_id: str) -> dict:
+def ingest_catalog_feed(self, source_id: str, run_id: str | None = None) -> dict:
     """Execute catalog feed validation and ingestion for an approved source."""
-    logger.info("Ingesting feed for source: %s", source_id)
+    logger.info("Ingesting feed for source: %s (run_id=%s)", source_id, run_id)
     source_uuid = UUID(source_id)
+    run_uuid = UUID(run_id) if run_id else None
 
+    from fashx.catalog.acquisition.automation_service import execute_catalog_source_sync
     from fashx.catalog.repositories.catalog_repository import CatalogUnitOfWork
     from fashx.core.errors import EntityNotFoundError
 
@@ -331,12 +341,93 @@ def ingest_catalog_feed(self, source_id: str) -> dict:
                     "status": "rejected",
                     "reason": f"Source status is '{source.status}', not cleared",
                 }
-            return {
-                "source_id": str(source_uuid),
-                "status": "cleared",
-                "rights_display": source.rights_display,
-                "rights_tryon": source.rights_tryon,
-            }
+        return await execute_catalog_source_sync(
+            session_factory,
+            source_uuid,
+            run_id=run_uuid,
+            apply=True,
+        )
+
+    return _run_sync(_exec())
+
+
+@app.task(
+    name="fashx.workers.app.run_due_catalog_syncs",
+    bind=True,
+    base=FashxTask,
+    max_retries=1,
+    soft_time_limit=120,
+    time_limit=180,
+    ignore_result=True,
+)
+def run_due_catalog_syncs(self) -> dict:
+    """Dispatch scheduled catalog feeds and recover stale queued runs."""
+    from fashx.catalog.acquisition.automation_service import dispatch_due_scheduled_syncs
+
+    async def _exec() -> dict:
+        return await dispatch_due_scheduled_syncs(get_session_factory())
+
+    return _run_sync(_exec())
+
+
+@app.task(
+    name="fashx.workers.app.sync_shopify_checkpoint",
+    bind=True,
+    base=FashxTask,
+    max_retries=3,
+    soft_time_limit=480,
+    time_limit=600,
+    ignore_result=True,
+)
+def sync_shopify_checkpoint(self, checkpoint_id: str) -> dict:
+    """Execute a queued Shopify CommerceSyncCheckpoint sync run."""
+    from fashx.catalog.acquisition.automation_service import execute_shopify_checkpoint_sync
+
+    cp_uuid = UUID(checkpoint_id)
+
+    async def _exec() -> dict:
+        return await execute_shopify_checkpoint_sync(get_session_factory(), cp_uuid)
+
+    return _run_sync(_exec())
+
+
+@app.task(
+    name="fashx.workers.app.process_shopify_webhook_event",
+    bind=True,
+    base=FashxTask,
+    max_retries=3,
+    soft_time_limit=60,
+    time_limit=90,
+    ignore_result=True,
+)
+def process_shopify_webhook_event(self, delivery_id: str) -> dict:
+    """Process one accepted Shopify webhook delivery asynchronously."""
+    from fashx.commerce.shopify.webhook_processor import process_webhook_delivery
+
+    did = UUID(delivery_id)
+
+    async def _exec() -> dict:
+        outcome = await process_webhook_delivery(get_session_factory(), did)
+        return {"delivery_id": delivery_id, "status": outcome}
+
+    return _run_sync(_exec())
+
+
+@app.task(
+    name="fashx.workers.app.process_shopify_webhooks",
+    bind=True,
+    base=FashxTask,
+    max_retries=1,
+    soft_time_limit=60,
+    time_limit=90,
+    ignore_result=True,
+)
+def process_shopify_webhooks(self) -> dict:
+    """Sweep and process pending Shopify webhook deliveries."""
+    from fashx.commerce.shopify.webhook_processor import process_pending_webhooks
+
+    async def _exec() -> dict:
+        return await process_pending_webhooks(get_session_factory())
 
     return _run_sync(_exec())
 

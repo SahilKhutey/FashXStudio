@@ -38,6 +38,7 @@ export default function ClosetScreen() {
   } = useUserWardrobe();
   const { mutate: removeItem } = useRemoveFromWardrobe();
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
 
   const confirmRemove = (itemId: string, title?: string) => {
     Alert.alert(
@@ -50,8 +51,16 @@ export default function ClosetScreen() {
           style: "destructive",
           onPress: () => {
             if (removingId) return;
+            setRemoveError(null);
             setRemovingId(itemId);
             removeItem(itemId, {
+              onError: (err: unknown) => {
+                setRemoveError(
+                  err instanceof Error
+                    ? err.message
+                    : "Unable to remove item from closet. Please try again."
+                );
+              },
               onSettled: () => setRemovingId(null),
             });
           },
@@ -173,6 +182,20 @@ export default function ClosetScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {removeError ? (
+        <View style={styles.errorBanner}>
+          <AppText variant="caption" style={styles.errorBannerText}>
+            {removeError}
+          </AppText>
+          <TouchableOpacity
+            onPress={() => setRemoveError(null)}
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss remove error"
+          >
+            <Text style={styles.errorDismissText}>Dismiss</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
       <FlatList
         data={wardrobeItems || []}
         renderItem={renderItem}
@@ -267,5 +290,25 @@ const styles = StyleSheet.create({
   },
   removeIcon: {
     fontSize: 16,
+  },
+  errorBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#FEF2F2",
+    borderBottomWidth: 1,
+    borderBottomColor: "#FECACA",
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[2],
+    gap: spacing[2],
+  },
+  errorBannerText: {
+    flex: 1,
+    color: "#B91C1C",
+  },
+  errorDismissText: {
+    color: "#7F1D1D",
+    fontSize: 12,
+    fontWeight: "700",
   },
 });
