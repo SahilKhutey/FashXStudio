@@ -145,7 +145,8 @@ def create_app(settings: Any | None = None) -> FastAPI:
     app.include_router(
         commerce_wardrobe_router, prefix="/api/v1", dependencies=[Depends(get_principal)]
     )
-    app.include_router(visual_router, prefix="/api/v1", dependencies=[Depends(get_principal)])
+    if not settings.is_production:
+        app.include_router(visual_router, prefix="/api/v1", dependencies=[Depends(get_principal)])
     app.include_router(
         search_router, prefix="/api/v1", dependencies=[Depends(get_principal)]
     )

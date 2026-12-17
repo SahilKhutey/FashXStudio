@@ -53,6 +53,7 @@ export default function GarmentDetailScreen() {
   const [tryOnError, setTryOnError] = useState<string | null>(null);
   const [savedToCloset, setSavedToCloset] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [buyError, setBuyError] = useState<string | null>(null);
   const [sizeChartUnit, setSizeChartUnit] = useState<MeasurementUnit | undefined>(undefined);
 
   const { data: sizeChart, isLoading: isSizeChartLoading } = useProductSizeChart(
@@ -66,6 +67,7 @@ export default function GarmentDetailScreen() {
   useEffect(() => {
     setSavedToCloset(false);
     setSaveError(null);
+    setBuyError(null);
     setTryOnError(null);
     setActiveImageIndex(0);
     setSizeChartUnit(undefined);
@@ -273,14 +275,40 @@ export default function GarmentDetailScreen() {
             <RetailerOffers
               garmentId={garment.id}
               offers={garment.offers}
-              onBuy={(offerId) =>
-                executeBuy({
-                  garment_id: garment.id,
-                  offer_id: offerId,
-                })
-              }
+              onBuy={(offerId) => {
+                setBuyError(null);
+                executeBuy(
+                  {
+                    garment_id: garment.id,
+                    offer_id: offerId,
+                  },
+                  {
+                    onError: (err: unknown) => {
+                      setBuyError(
+                        err instanceof Error
+                          ? err.message
+                          : "Unable to open the retailer link. Please try again."
+                      );
+                    },
+                  }
+                );
+              }}
               isBuying={isBuying}
             />
+          )}
+
+          {buyError && (
+            <View style={styles.errorBox}>
+              <Text style={styles.errorBoxText}>{buyError}</Text>
+              <TouchableOpacity
+                style={styles.newPhotoLink}
+                onPress={() => setBuyError(null)}
+                accessibilityRole="button"
+                accessibilityLabel="Dismiss retailer error"
+              >
+                <Text style={styles.newPhotoLinkText}>Dismiss</Text>
+              </TouchableOpacity>
+            </View>
           )}
 
           {/* Affiliate Disclosure */}

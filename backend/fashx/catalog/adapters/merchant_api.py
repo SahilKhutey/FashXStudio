@@ -17,5 +17,7 @@ class MerchantApiAdapter(PermissionAwareAdapter):
 
     async def fetch_batch(self, limit: int = 50) -> list[dict[str, Any]]:
         await self.verify_read_permission()
-        # In a real integration, this calls the external merchant endpoint
-        return []
+        raise NotImplementedError(
+            "MerchantApiAdapter is not implemented; use AuthorizedHttpFeedAdapter or ShopifyAdapter "
+            "for authorized merchant ingestion instead of silently returning empty results."
+        )

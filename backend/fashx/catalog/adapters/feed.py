@@ -17,4 +17,7 @@ class FeedAdapter(PermissionAwareAdapter):
 
     async def fetch_batch(self, limit: int = 50) -> list[dict[str, Any]]:
         await self.verify_read_permission()
-        return []
+        raise NotImplementedError(
+            "FeedAdapter is not implemented; use AuthorizedHttpFeedAdapter for live HTTPS feed ingestion "
+            "instead of silently returning empty results."
+        )

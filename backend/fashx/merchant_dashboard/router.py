@@ -72,15 +72,9 @@ async def get_dashboard_ingestion(
 @router.get("/images", response_model=ImageStatusSummary)
 async def get_dashboard_images(
     context: MerchantContext = Depends(require_merchant_permission("catalog:view")),
+    db: AsyncSession = Depends(get_db_session),
 ) -> ImageStatusSummary:
-    return ImageStatusSummary(
-        merchant_id=context.merchant_id,
-        total_images=0,
-        ready_images=0,
-        failed_images=0,
-        pending_images=0,
-        blocked_images=0,
-    )
+    return await MerchantReportingService(db).get_image_summary(context.merchant_id)
 
 
 @router.get("/vto", response_model=VtoAnalyticsSummary)
@@ -195,9 +189,9 @@ async def get_dashboard_integrations(
         "sources": [
             {
                 "id": str(s.id),
-                "name": getattr(s, "name", str(s.id)),
-                "source_type": str(getattr(s, "source_type", "unknown")),
-                "status": str(getattr(s, "status", "unknown")),
+                "name": s.name,
+                "source_type": str(s.source_type or s.kind),
+                "status": str(s.status),
             }
             for s in sources
         ],

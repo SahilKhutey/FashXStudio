@@ -68,6 +68,8 @@ def build_overview_csv(overview: dict[str, Any]) -> str:
         "active_products",
         "ingestion_runs",
         "ingestion_failures",
+        "image_assets_processed",
+        "image_assets_failed",
         "vto_jobs",
         "vto_successful",
         "vto_failed",

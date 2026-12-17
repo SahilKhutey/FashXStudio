@@ -59,12 +59,13 @@ Phase 11: Strategic Evaluation & Architecture Selection (Oct 2026) ────�
 Phase 12: Closed Pilot Framework & Operator Readout (Nov–Dec 2026) ── [PR #39 + 2f17183]
   ↳ Pilot contracts, fail-closed evaluators, photo upload validation, and admin readout endpoints; real human pilot unrun
 
-Phase 13: Commercial Validation & MVP Stabilization (13.1–13.4 Active) ── [feat/phase13-mvp-reconciliation]
+Phase 13: Commercial Validation & MVP Stabilization (13.1–13.5 Active) ── [feat/phase13-mvp-reconciliation]
   ↳ 13.1: Branch reconciliation, Trivy/Dockerfile/ECS alignment, VTO outbox/consent parity, automated Shopify/catalog sync, mobile shopper fixes
   ↳ 13.2: Multi-provider issuer parity on /account/*, mobile /fit-profile + consent/unit controls, PDP Fit Guidance/Save/photo recovery, Settings retake & upload 401 refresh
   ↳ 13.3: PDP ProductSizeChart + unit toggle, active Try-On cancel UI, Explore save error handling & Try On shortcut, staging-validation role guard
   ↳ 13.4: Post-onboarding /profile route + error recovery + Settings link, Looks Cancelled state & filter, Closet removal error banner
-  ↳ Pending live gates: Postgres CI/alembic, AWS staging deploy, Supabase JWKS, live FASHN API, signed merchant feed, physical devices
+  ↳ 13.5: PDP buy-error UX, /wardrobe/looks/create gating, prod Supabase env guard, real merchant image/catalog/ingestion queries, fail-closed catalog stubs, prod visual_router gate, merchant-portal OIDC /callback & auth guard
+  ↳ Pending live gates: Postgres CI/alembic, merchant-portal build/tests, AWS staging deploy, Supabase JWKS, live FASHN API, signed merchant feed, physical devices
 ```
 
 ---
@@ -81,12 +82,12 @@ Phase 13: Commercial Validation & MVP Stabilization (13.1–13.4 Active) ── 
 | **Phase 5** | Try-On Engine | FASHN adapter, Mock adapter, watermark, quality gate | Mock default verified; real API inference unverified | `LOCAL` |
 | **Phase 6** | Real Catalog | CSV/XML parsers, dHash deduplication, source registry | Local fixtures verified; live partner feed unverified | `LOCAL` |
 | **Phase 7** | Discovery Feed | Constrained MMR ranker, 11-feature scoring | Synthetic personas verified; human ratings unverified | `LOCAL` |
-| **Phase 8** | Mobile MVP | Expo SDK 57 app, 41 Jest suites (263 tests), `tsc`/`eslint` clean, `/profile`, `/fit-profile`, PDP fit/size chart, try-on cancel, looks/closet & explore UX wired | Simulator & Jest verified; physical Android/iOS device pending | `LOCAL` |
+| **Phase 8** | Mobile MVP | Expo SDK 57 app, 42 Jest suites (268 tests), `tsc`/`eslint` clean, `/profile`, `/fit-profile`, PDP fit/size chart/buy-error, try-on cancel, looks/closet & explore UX wired, `/wardrobe/looks/create` gated | Simulator & Jest verified; physical Android/iOS device pending | `LOCAL` |
 | **Phase 9** | Hardening & DPDP | Cascading erasure use case, worker VTO consent parity, multi-provider `/account/*` issuer parity | Code verified; external counsel review & live DB erasure unverified | `LOCAL` |
 | **Phase 10** | Closed Pilot | Pre-registered pilot plan, metric calculation scripts | Simulated rehearsal in `_simulated/`; live pilot not run | `SIMULATED` |
 | **Phase 11** | Strategy & Decision | 5-way decision model, B2B2C handoff ADR (ADR-0009) | Strategic analysis complete; market traction unverified | `PLANNING_TARGET` |
 | **Phase 12** | Closed Pilot Prep & Readout | Pilot measurement specs, upload hardening (PR #39), admin readout API | Code/evaluators verified locally; real pilot sessions not conducted | `LOCAL` |
-| **Phase 13** | MVP Stabilization & Validation | **13.1–13.4 Active:** CI/ECS alignment, VTO dispatch, automated catalog/Shopify sync, multi-provider identity parity, Fit & Size Charts, `/profile`, Try-On cancel & mobile UX | Postgres `-m db`, AWS staging, live VTO, signed merchant, devices pending | `LOCAL` |
+| **Phase 13** | MVP Stabilization & Validation | **13.1–13.5 Active:** CI/ECS alignment, VTO dispatch, catalog sync, identity parity, Fit & Size Charts, `/profile`, Try-On cancel, stub removal, real merchant image/catalog/ingestion queries, prod demo-router gate & OIDC portal flow | Postgres `-m db`, `merchant-portal` build, AWS staging, live VTO, signed merchant, devices pending | `LOCAL` |
 
 ---
 

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "../../auth/authContext";
 import { getOverview } from "./api";
 
 type MetricCardProps = {
@@ -23,6 +24,7 @@ function dateString(date: Date): string {
 }
 
 export function DashboardPage() {
+  const { logout } = useAuth();
   const [days, setDays] = useState(30);
   const filters = useMemo(() => {
     const end = new Date();
@@ -77,6 +79,14 @@ export function DashboardPage() {
             <option value={90}>Last 90 days</option>
           </select>
         </label>
+        <button
+          type="button"
+          onClick={() => {
+            void logout();
+          }}
+        >
+          Sign out
+        </button>
       </header>
 
       <section className="metric-grid">
@@ -86,6 +96,19 @@ export function DashboardPage() {
           description={`Out of ${data.total_products} total`}
         />
         <MetricCard title="Ingestion failures" value={data.ingestion_failures} />
+        <MetricCard
+          title="Images ready"
+          value={
+            data.image_assets_processed === null
+              ? "Unavailable"
+              : data.image_assets_processed
+          }
+          description={
+            data.image_assets_failed === null
+              ? undefined
+              : `${data.image_assets_failed} failed`
+          }
+        />
         <MetricCard title="VTO jobs" value={data.vto_jobs} />
         <MetricCard title="Successful VTO" value={data.vto_successful} />
         <MetricCard title="Failed VTO" value={data.vto_failed} />

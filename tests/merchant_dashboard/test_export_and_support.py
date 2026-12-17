@@ -87,10 +87,14 @@ def test_csv_formula_injection_protection_and_export_isolation() -> None:
             },
             "total_products": 12,
             "active_products": 10,
+            "image_assets_processed": 8,
+            "image_assets_failed": 1,
         }
     )
     assert "schema_version,merchant_id,start_date" in csv_out
     assert "total_products,12" in csv_out
+    assert "image_assets_processed,8" in csv_out
+    assert "image_assets_failed,1" in csv_out
 
     merchant_a = uuid4()
     merchant_b = uuid4()

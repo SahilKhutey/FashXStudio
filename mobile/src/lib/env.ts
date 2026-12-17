@@ -26,6 +26,20 @@ export function validateRuntimeConfig(
   if (isProduction && config.allowDevAuth) {
     throw new Error("Development authentication is disabled in production");
   }
+  if (isProduction) {
+    const supabaseUrl = (config.supabaseUrl ?? "").trim();
+    const supabaseAnonKey = (config.supabaseAnonKey ?? "").trim();
+    if (
+      !supabaseUrl ||
+      !supabaseUrl.startsWith("https://") ||
+      supabaseUrl.includes("dummy-fashx.supabase.co")
+    ) {
+      throw new Error("Production Supabase URL must be configured with HTTPS");
+    }
+    if (!supabaseAnonKey || supabaseAnonKey === "dummy-anon-key") {
+      throw new Error("Production Supabase anon key must be configured");
+    }
+  }
   return config;
 }
 
@@ -35,6 +49,12 @@ const isProd =
     : process.env.NODE_ENV === "production";
 
 const rawApiUrl = process.env.EXPO_PUBLIC_API_URL || "http://localhost:8000";
+const rawSupabaseUrl =
+  process.env.EXPO_PUBLIC_SUPABASE_URL ||
+  (isProd ? "" : "https://dummy-fashx.supabase.co");
+const rawSupabaseAnonKey =
+  process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+  (isProd ? "" : "dummy-anon-key");
 const rawDevTokenLogin =
   (typeof __DEV__ !== "undefined" ? Boolean(__DEV__) : process.env.NODE_ENV !== "production") &&
   process.env.EXPO_PUBLIC_DEV_TOKEN_LOGIN === "1";
@@ -45,6 +65,8 @@ if (isProd) {
     {
       apiBaseUrl: rawApiUrl,
       allowDevAuth: rawDevTokenLogin,
+      supabaseUrl: rawSupabaseUrl,
+      supabaseAnonKey: rawSupabaseAnonKey,
     },
     true,
   );
@@ -52,8 +74,8 @@ if (isProd) {
 
 export const env: MobileEnv = {
   apiUrl: rawApiUrl,
-  supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL || "https://dummy-fashx.supabase.co",
-  supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "dummy-anon-key",
+  supabaseUrl: rawSupabaseUrl,
+  supabaseAnonKey: rawSupabaseAnonKey,
   devTokenLogin: rawDevTokenLogin,
 };
 

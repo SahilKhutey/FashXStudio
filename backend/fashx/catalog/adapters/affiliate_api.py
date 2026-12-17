@@ -17,4 +17,7 @@ class AffiliateApiAdapter(PermissionAwareAdapter):
 
     async def fetch_batch(self, limit: int = 50) -> list[dict[str, Any]]:
         await self.verify_read_permission()
-        return []
+        raise NotImplementedError(
+            "AffiliateApiAdapter is not implemented; configure an authorized HTTP feed via "
+            "AuthorizedHttpFeedAdapter or ShopifyAdapter instead of silently returning empty results."
+        )

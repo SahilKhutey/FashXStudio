@@ -18,14 +18,25 @@ export function CreateLookForm({ selectedItemIds, onCreated }: Props) {
     dedupedIds.length > 0 &&
     !createMutation.isPending;
 
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
   async function submit() {
     if (!canSubmit) return;
-    const result = await createMutation.mutateAsync({
-      title: title.trim(),
-      description: description.trim() || undefined,
-      item_ids: dedupedIds,
-    });
-    onCreated(result.id);
+    setSubmitError(null);
+    try {
+      const result = await createMutation.mutateAsync({
+        title: title.trim(),
+        description: description.trim() || undefined,
+        item_ids: dedupedIds,
+      });
+      onCreated(result.id);
+    } catch (err: unknown) {
+      setSubmitError(
+        err instanceof Error
+          ? err.message
+          : "Unable to save your look. Please retry.",
+      );
+    }
   }
 
   return (
@@ -68,9 +79,9 @@ export function CreateLookForm({ selectedItemIds, onCreated }: Props) {
         </Text>
       </Pressable>
 
-      {createMutation.isError ? (
+      {submitError || createMutation.isError ? (
         <Text accessibilityRole="alert" style={styles.error}>
-          Unable to save your look. Please retry.
+          {submitError ?? "Unable to save your look. Please retry."}
         </Text>
       ) : null}
     </View>

@@ -54,4 +54,28 @@ describe("validateRuntimeConfig fail-closed release guard", () => {
     };
     expect(() => validateRuntimeConfig(invalidProdConfig, true)).toThrow();
   });
+
+  it("fails closed if production uses missing or dummy Supabase URL", () => {
+    expect(() =>
+      validateRuntimeConfig({ ...validProdConfig, supabaseUrl: "" }, true)
+    ).toThrow("Production Supabase URL must be configured with HTTPS");
+    expect(() =>
+      validateRuntimeConfig(
+        { ...validProdConfig, supabaseUrl: "https://dummy-fashx.supabase.co" },
+        true
+      )
+    ).toThrow("Production Supabase URL must be configured with HTTPS");
+  });
+
+  it("fails closed if production uses missing or dummy Supabase anon key", () => {
+    expect(() =>
+      validateRuntimeConfig({ ...validProdConfig, supabaseAnonKey: "" }, true)
+    ).toThrow("Production Supabase anon key must be configured");
+    expect(() =>
+      validateRuntimeConfig(
+        { ...validProdConfig, supabaseAnonKey: "dummy-anon-key" },
+        true
+      )
+    ).toThrow("Production Supabase anon key must be configured");
+  });
 });

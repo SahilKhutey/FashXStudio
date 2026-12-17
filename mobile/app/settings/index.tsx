@@ -14,6 +14,7 @@ import { useAuthStore } from "../../src/features/auth/authStore";
 import { useDerivedProfile, type UserPhotoItem } from "../../src/api/hooks";
 import { fitProfileApi } from "../../src/features/fit-profile/api/fitProfileApi";
 import { api } from "../../src/api/client";
+import { env } from "../../src/lib/env";
 import { queryKeys } from "../../src/app-shell/queryKeys";
 import { useDesignTokens } from "../../src/design-system/useDesignTokens";
 import { AppText } from "../../src/design-system/components/AppText";
@@ -489,7 +490,7 @@ export default function SettingsScreen() {
             Application Version: 0.1.0 (Build 2026.1)
           </AppText>
           <AppText variant="caption" style={styles.diagRow}>
-            API Endpoint: {process.env.EXPO_PUBLIC_API_URL || "http://localhost:8000"}
+            API Endpoint: {env.apiUrl}
           </AppText>
           <AppText variant="caption" style={styles.diagRow}>
             Session Subject: {userId || "None"}
