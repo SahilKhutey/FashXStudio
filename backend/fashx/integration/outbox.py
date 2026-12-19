@@ -258,24 +258,58 @@ async def run_outbox_worker_once(
 
         if topic in ("storage.delete_keys", "StorageDeleteKeysRequested"):
             keys = payload.get("keys", [])
+            failed = False
             for k in keys:
                 try:
                     res = storage.delete(k)
                     if inspect.isawaitable(res):
                         await res
-                except Exception:
-                    pass
+                except Exception as exc:
+                    failed = True
+                    logger.warning(
+                        "Outbox storage.delete failed for key=%s (record=%s): %s",
+                        k,
+                        getattr(rec, "id", None),
+                        exc,
+                        exc_info=True,
+                    )
+            if failed:
+                if hasattr(rec, "attempts"):
+                    rec.attempts = (rec.attempts or 0) + 1
+                if hasattr(rec, "next_attempt_at"):
+                    from datetime import timedelta
+
+                    backoff_s = min(300, 30 * (2 ** min((getattr(rec, "attempts", 1) or 1), 4)))
+                    rec.next_attempt_at = now + timedelta(seconds=backoff_s)
+                continue
             rec.published_at = now
             processed += 1
         elif topic in ("StoragePurgeRequested", "storage.purge_prefix"):
             prefix = payload.get("prefix", "")
+            failed = False
             if prefix and hasattr(storage, "delete_prefix"):
                 try:
                     res = storage.delete_prefix(prefix)
                     if inspect.isawaitable(res):
                         await res
-                except Exception:
-                    pass
+                except Exception as exc:
+                    failed = True
+                    logger.warning(
+                        "Outbox storage.delete_prefix failed for prefix=%s (record=%s): %s",
+                        prefix,
+                        getattr(rec, "id", None),
+                        exc,
+                        exc_info=True,
+                    )
+            if failed:
+                if hasattr(rec, "attempts"):
+                    rec.attempts = (rec.attempts or 0) + 1
+                if hasattr(rec, "next_attempt_at"):
+                    from datetime import timedelta
+
+                    backoff_s = min(300, 30 * (2 ** min((getattr(rec, "attempts", 1) or 1), 4)))
+                    rec.next_attempt_at = now + timedelta(seconds=backoff_s)
+                continue
             rec.published_at = now
             processed += 1
         elif topic == "vto.job.queued":

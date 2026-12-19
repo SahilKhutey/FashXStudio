@@ -3,6 +3,7 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation
 from enum import StrEnum
 from typing import Any
+from urllib.parse import quote, urlsplit
 
 
 class NormalizedAvailability(StrEnum):
@@ -100,7 +101,10 @@ def map_shopify_product(
             "width": edge["node"].get("width"),
             "height": edge["node"].get("height"),
         }
-        for edge in image_connection.get("edges", [])
+        for edge in image_connection.get("edges") or []
+        if isinstance(edge, dict)
+        and isinstance(edge.get("node"), dict)
+        and edge["node"].get("url")
     ]
 
     return {
@@ -159,8 +163,17 @@ def shopify_mapped_to_source_product(
     price_minor = int((first_price * Decimal("100")).quantize(Decimal("1"))) if first_price is not None else 0
     handle = str(mapped.get("handle") or "").strip()
     product_url = str(mapped.get("merchant_product_url") or "").strip()
-    if not product_url:
-        product_url = f"https://{shop_domain}/products/{handle}" if handle else f"https://{shop_domain}"
+    parsed_url = urlsplit(product_url) if product_url else None
+    if (
+        not product_url
+        or parsed_url is None
+        or parsed_url.scheme.lower() != "https"
+        or not parsed_url.hostname
+        or parsed_url.username
+        or parsed_url.password
+    ):
+        safe_handle = quote(handle, safe="-_")
+        product_url = f"https://{shop_domain}/products/{safe_handle}" if safe_handle else f"https://{shop_domain}"
 
     images = list(mapped.get("images") or [])
     image_url = images[0].get("source_image_url") if images else None
@@ -209,7 +222,13 @@ def shopify_webhook_product_to_source_product(
         qty = rv.get("inventory_quantity")
         inv_policy = rv.get("inventory_policy")
         tracked = rv.get("inventory_management") is not None
-        available = True if (not tracked or inv_policy == "continue" or (qty is not None and int(qty) > 0)) else False
+        qty_int: int | None = None
+        if qty is not None:
+            try:
+                qty_int = int(qty)
+            except (TypeError, ValueError):
+                qty_int = None
+        available = True if (not tracked or inv_policy == "continue" or (qty_int is not None and qty_int > 0)) else False
         variants.append(
             {
                 "source_variant_id": str(rv.get("admin_graphql_api_id") or rv.get("id") or ""),

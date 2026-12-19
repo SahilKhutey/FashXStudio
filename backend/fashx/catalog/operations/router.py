@@ -47,9 +47,16 @@ from fashx.catalog.operations.source_takedown_service import SourceTakedownServi
 from fashx.catalog.operations.sync_schedule_service import SyncScheduleService
 from fashx.catalog.operations.sync_status_service import SyncStatusService
 from fashx.core.database import get_db_session
-from fashx.security.deps import Principal, get_principal, require_role
+from fashx.security.deps import Principal, get_principal, parse_principal_uuid, require_role
 
 router = APIRouter()
+
+
+def _optional_actor_uuid(principal: Principal) -> UUID | None:
+    try:
+        return UUID(principal.user_id)
+    except (ValueError, TypeError, AttributeError):
+        return None
 
 
 async def get_current_merchant_id(
@@ -87,7 +94,7 @@ async def get_current_merchant_id(
             await session.execute(
                 select(MerchantMembership).where(
                     MerchantMembership.merchant_id == selected_id,
-                    MerchantMembership.user_id == UUID(principal.user_id),
+                    MerchantMembership.user_id == parse_principal_uuid(principal),
                     MerchantMembership.status == DashboardMembershipStatus.ACTIVE.value,
                 )
             )
@@ -102,7 +109,7 @@ async def get_current_merchant_id(
     memberships = (
         await session.execute(
             select(MerchantMembership).where(
-                MerchantMembership.user_id == UUID(principal.user_id),
+                MerchantMembership.user_id == parse_principal_uuid(principal),
                 MerchantMembership.status == DashboardMembershipStatus.ACTIVE.value,
             )
         )
@@ -144,11 +151,7 @@ async def connect_merchant_source(
             detail="Forbidden: Cannot connect a catalog source for another merchant.",
         )
     svc = SourceConnectionService(session)
-    actor_id = None
-    try:
-        actor_id = UUID(principal.user_id)
-    except Exception:
-        pass
+    actor_id = _optional_actor_uuid(principal)
     actor_role = (
         AuditActorRole.PLATFORM_ADMIN.value
         if principal.is_admin
@@ -188,11 +191,7 @@ async def update_source_operational_status(
 ) -> SourceOperationalStatusResponse:
     """Toggle source operational status (ENABLE, DISABLE, PAUSE)."""
     svc = SourceLifecycleService(session)
-    actor_id = None
-    try:
-        actor_id = UUID(principal.user_id)
-    except Exception:
-        pass
+    actor_id = _optional_actor_uuid(principal)
     actor_role = (
         AuditActorRole.PLATFORM_ADMIN.value
         if principal.is_admin
@@ -222,11 +221,7 @@ async def trigger_manual_source_sync(
 ) -> ManualSyncResponse:
     """Trigger manual synchronization with idempotency guarantee."""
     svc = ManualSyncService(session)
-    actor_id = None
-    try:
-        actor_id = UUID(principal.user_id)
-    except Exception:
-        pass
+    actor_id = _optional_actor_uuid(principal)
     actor_role = (
         AuditActorRole.PLATFORM_ADMIN.value
         if principal.is_admin
@@ -273,11 +268,7 @@ async def update_source_schedule(
 ) -> SourceScheduleResponse:
     """Configure synchronization schedule (intervals >= 15m)."""
     svc = SyncScheduleService(session)
-    actor_id = None
-    try:
-        actor_id = UUID(principal.user_id)
-    except Exception:
-        pass
+    actor_id = _optional_actor_uuid(principal)
     actor_role = (
         AuditActorRole.PLATFORM_ADMIN.value
         if principal.is_admin
@@ -376,11 +367,7 @@ async def override_merchant_product_field(
 ) -> MerchantProductOverrideResponse:
     """Apply permitted field overrides to a merchant-owned product."""
     svc = MerchantProductUpdateService(session)
-    actor_id = None
-    try:
-        actor_id = UUID(principal.user_id)
-    except Exception:
-        pass
+    actor_id = _optional_actor_uuid(principal)
     actor_role = (
         AuditActorRole.PLATFORM_ADMIN.value
         if principal.is_admin
@@ -409,11 +396,7 @@ async def deactivate_merchant_offer(
 ) -> MerchantOfferDeactivateResponse:
     """Deactivate merchant offer while preserving shared canonical garment."""
     svc = MerchantProductRemovalService(session)
-    actor_id = None
-    try:
-        actor_id = UUID(principal.user_id)
-    except Exception:
-        pass
+    actor_id = _optional_actor_uuid(principal)
     actor_role = (
         AuditActorRole.PLATFORM_ADMIN.value
         if principal.is_admin
@@ -477,11 +460,7 @@ async def execute_source_takedown(
 ) -> SourceTakedownResponse:
     """Execute immediate emergency takedown of a catalog source."""
     svc = SourceTakedownService(session)
-    actor_id = None
-    try:
-        actor_id = UUID(principal.user_id)
-    except Exception:
-        pass
+    actor_id = _optional_actor_uuid(principal)
     return await svc.execute_takedown(
         source_id,
         payload,

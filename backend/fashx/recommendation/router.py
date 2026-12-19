@@ -101,6 +101,12 @@ async def get_personalized_feed(
                 silhouette=item.silhouette,
                 relevance_score=item.relevance_score,
                 stylist_explanation=item.stylist_explanation,
+                title=item.title,
+                brand=item.brand,
+                image_url=item.image_url,
+                price_updated_at=item.price_updated_at,
+                reason_chips=item.reason_chips,
+                tryon_supported=item.tryon_supported,
             )
             for item in result.items
         ],

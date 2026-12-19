@@ -123,7 +123,12 @@ class WidgetTryOnService:
                 select(TryOnArtifact).where(TryOnArtifact.job_id == job.id)
             )
         ).scalar_one_or_none()
-        storage_key = getattr(artifact, "storage_key", None) or getattr(job, "artifact_key", None)
+        storage_key = (
+            getattr(artifact, "result_key", None)
+            or getattr(artifact, "artifact_key", None)
+            or getattr(artifact, "storage_key", None)
+            or getattr(job, "artifact_key", None)
+        )
         if not storage_key:
             raise HTTPException(
                 status_code=status.HTTP_410_GONE,

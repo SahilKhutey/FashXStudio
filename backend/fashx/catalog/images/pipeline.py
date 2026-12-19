@@ -319,8 +319,12 @@ class ProductImagePipeline:
             for key in created_keys:
                 try:
                     await self.storage.delete(key)
-                except Exception:
-                    pass
+                except Exception as del_exc:
+                    logger.warning(
+                        "Compensation cleanup failed for image key %s: %s",
+                        key,
+                        del_exc,
+                    )
             result.error_code = "db_commit_failed"
             result.error_message = f"Database operation failed; storage cleanup executed: {exc}"
             return result

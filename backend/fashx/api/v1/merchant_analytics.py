@@ -21,8 +21,23 @@ from fashx.b2b.auth.dependencies import require_merchant_permission
 from fashx.b2b.auth.permissions import MerchantPermission
 from fashx.b2b.widget_core.session_service import WidgetSessionService
 from fashx.core.database import get_db_session
+from fashx.core.settings import get_settings
 
 router = APIRouter(prefix="/merchant/analytics", tags=["Merchant Analytics"])
+
+
+def _analytics_pseudonym_secret() -> bytes:
+    settings = get_settings()
+    if settings.auth_jwt_secret is not None:
+        raw = settings.auth_jwt_secret.get_secret_value().strip()
+        if raw:
+            return raw.encode("utf-8")
+    if settings.is_production:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="ANALYTICS_PSEUDONYM_SECRET_NOT_CONFIGURED",
+        )
+    return b"fashx-widget-analytics"
 
 
 def _validate_window(start_date: date, end_date: date) -> tuple[datetime, datetime]:
@@ -128,9 +143,16 @@ async def ingest_widget_impression(
     widget_session_header: str | None = Depends(_require_widget_session_header),
     db: AsyncSession = Depends(get_db_session),
 ) -> dict[str, Any]:
-    token = widget_session_header or payload.widget_session_token
+    token = (widget_session_header or payload.widget_session_token or "").strip()
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Widget session token required",
+        )
     session, tenant = await WidgetSessionService(db).resolve_session(token)
-    pseudonym = make_session_pseudonym(b"fashx-widget-analytics", str(tenant.id), str(session.id))
+    pseudonym = make_session_pseudonym(
+        _analytics_pseudonym_secret(), str(tenant.id), str(session.id)
+    )
     try:
         accepted = await insert_merchant_event(
             db,

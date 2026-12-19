@@ -39,10 +39,17 @@ class MerchantSupportService:
         await self.db.flush()
         return ticket
 
-    async def list_tickets(self, *, merchant_id: UUID) -> list[MerchantSupportTicket]:
+    async def list_tickets(
+        self,
+        *,
+        merchant_id: UUID,
+        limit: int = 50,
+    ) -> list[MerchantSupportTicket]:
+        bounded_limit = max(1, min(limit, 200))
         stmt = (
             select(MerchantSupportTicket)
             .where(MerchantSupportTicket.merchant_id == merchant_id)
             .order_by(MerchantSupportTicket.created_at.desc())
+            .limit(bounded_limit)
         )
         return list((await self.db.execute(stmt)).scalars().all())

@@ -124,6 +124,20 @@ export default function GarmentDetailScreen() {
         <TouchableOpacity style={styles.retryButton} onPress={() => refetch()}>
           <Text style={styles.retryButtonText}>{t("common.retry")}</Text>
         </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.backFallbackButton}
+          onPress={() => {
+            if (router.canGoBack()) {
+              router.back();
+            } else {
+              router.replace("/(tabs)/explore" as Href);
+            }
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Back to Explore"
+        >
+          <Text style={styles.backFallbackText}>Back to Explore</Text>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -335,6 +349,14 @@ export default function GarmentDetailScreen() {
           {saveError && (
             <View style={styles.errorBox}>
               <Text style={styles.errorBoxText}>{saveError}</Text>
+              <TouchableOpacity
+                style={styles.newPhotoLink}
+                onPress={() => setSaveError(null)}
+                accessibilityRole="button"
+                accessibilityLabel="Dismiss save error"
+              >
+                <Text style={styles.newPhotoLinkText}>Dismiss</Text>
+              </TouchableOpacity>
             </View>
           )}
 
@@ -351,6 +373,24 @@ export default function GarmentDetailScreen() {
                   <Text style={styles.captureRecoveryText}>Capture Portrait &amp; Try On</Text>
                 </TouchableOpacity>
               ) : null}
+              {/consent/i.test(tryOnError) ? (
+                <TouchableOpacity
+                  style={styles.captureRecoveryButton}
+                  onPress={() => router.push("/onboarding/consent" as Href)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Review Privacy and Consent"
+                >
+                  <Text style={styles.captureRecoveryText}>Review Privacy &amp; Consent</Text>
+                </TouchableOpacity>
+              ) : null}
+              <TouchableOpacity
+                style={styles.newPhotoLink}
+                onPress={() => setTryOnError(null)}
+                accessibilityRole="button"
+                accessibilityLabel="Dismiss try-on error"
+              >
+                <Text style={styles.newPhotoLinkText}>Dismiss</Text>
+              </TouchableOpacity>
             </View>
           )}
         </View>
@@ -615,6 +655,19 @@ const styles = StyleSheet.create({
   fitProfileButtonText: {
     color: "#FFFFFF",
     fontSize: 13,
+    fontWeight: "600",
+  },
+  backFallbackButton: {
+    marginTop: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#D1D5DB",
+  },
+  backFallbackText: {
+    color: "#111827",
+    fontSize: 14,
     fontWeight: "600",
   },
   newPhotoLink: {

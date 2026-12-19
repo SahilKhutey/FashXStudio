@@ -118,6 +118,14 @@ class ProcessTryOnJobUseCase:
                     result_url=artifact.result_key if artifact else None,
                 )
 
+            if job.status in ("cancelled", "failed", "submission_unknown"):
+                return ProcessJobResult(
+                    job_id=job.id,
+                    status=job.status,
+                    artifact_key=job.artifact_key,
+                    failure_reason=getattr(job, "failure_reason", None),
+                )
+
             # Stage: Validating & Preprocessing
             job.status = "preprocessing"
             await self.tryon_uow.commit()
@@ -452,6 +460,31 @@ class ProcessTryOnJobUseCase:
                             provider_job_id = await self.adapter.submit(req)
                         else:
                             provider_job_id = await _run_maybe_thread(self.adapter.submit, req)
+                    except TryOnError as submit_err:
+                        if not submit_err.retryable:
+                            raise
+                        async with self.tryon_uow:
+                            if attempt_record and hasattr(self.tryon_uow, "provider_attempts"):
+                                await self.tryon_uow.provider_attempts.update_status(
+                                    attempt_record.id,
+                                    status=ProviderAttemptStatus.UNKNOWN.value,
+                                    provider_error_code=submit_err.code,
+                                    safe_error_detail=submit_err.user_message or str(submit_err),
+                                )
+                            await self.tryon_uow.jobs.update_status(
+                                job.id, "submission_unknown", failure_reason="submission_timeout"
+                            )
+                            job_up = await self.tryon_uow.jobs.get_by_id(job.id)
+                            if job_up and hasattr(job_up, "progress_stage"):
+                                job_up.progress_stage = "submission_unknown"
+                            await self.tryon_uow.commit()
+
+                        return ProcessJobResult(
+                            job_id=job.id,
+                            status="submission_unknown",
+                            artifact_key=job.artifact_key,
+                            failure_reason=f"submission_unknown: {submit_err}",
+                        )
                     except Exception as submit_exc:
                         # Ambiguous submission: record UNKNOWN and SUBMISSION_UNKNOWN (Rule 7.4.16)
                         async with self.tryon_uow:

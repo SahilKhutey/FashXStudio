@@ -1,5 +1,7 @@
+import asyncio
 import time
 from datetime import UTC, datetime
+from functools import lru_cache
 from typing import Any
 
 from fastapi import APIRouter
@@ -46,16 +48,21 @@ async def check_redis_dependency(redis_url: str) -> bool:
         return False
 
 
+@lru_cache(maxsize=4)
+def _get_jwks_client(auth_jwks_url: str) -> Any:
+    import jwt
+
+    return jwt.PyJWKClient(auth_jwks_url, cache_keys=True)
+
+
 async def check_jwks_dependency(auth_mode: str, auth_jwks_url: str | None) -> bool:
     if auth_mode != "jwks":
         return True
     if not auth_jwks_url:
         return False
     try:
-        import jwt
-
-        client = jwt.PyJWKClient(auth_jwks_url, cache_keys=True)
-        keys = client.get_signing_keys()
+        client = _get_jwks_client(auth_jwks_url)
+        keys = await asyncio.to_thread(client.get_signing_keys)
         return len(keys) > 0
     except Exception:
         return False

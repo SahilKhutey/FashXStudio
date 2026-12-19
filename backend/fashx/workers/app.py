@@ -261,14 +261,26 @@ def run_tryon_job(job_id: Any) -> Any:
         catalog_uow = CatalogUnitOfWork(session_factory)
         adapter = get_tryon_adapter()
         storage = get_storage()
-        use_case = ProcessTryOnJobUseCase(
-            tryon_uow=tryon_uow,
-            profile_uow=profile_uow,
-            catalog_uow=catalog_uow,
-            adapter=adapter,
-            storage=storage,
-        )
-        return await use_case.execute(job_uuid)
+        try:
+            use_case = ProcessTryOnJobUseCase(
+                tryon_uow=tryon_uow,
+                profile_uow=profile_uow,
+                catalog_uow=catalog_uow,
+                adapter=adapter,
+                storage=storage,
+            )
+            return await use_case.execute(job_uuid)
+        finally:
+            close_fn = getattr(adapter, "close", None)
+            if callable(close_fn):
+                import inspect
+
+                try:
+                    close_res = close_fn()
+                    if inspect.isawaitable(close_res):
+                        await close_res
+                except Exception as close_exc:
+                    logger.warning("Failed to close try-on adapter for job %s: %s", job_uuid, close_exc)
 
     return _run_sync(_async_exec())
 

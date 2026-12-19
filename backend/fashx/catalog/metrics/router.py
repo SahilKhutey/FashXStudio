@@ -61,8 +61,8 @@ async def start_evaluation_run(
     actor_id = None
     try:
         actor_id = UUID(principal.user_id)
-    except Exception:
-        pass
+    except (ValueError, TypeError, AttributeError):
+        actor_id = None
 
     report_svc = CatalogReportService(session)
     await report_svc.record_evaluation_run(report, created_by=actor_id)

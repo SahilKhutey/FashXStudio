@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,6 +30,20 @@ class MerchantProductPayload(BaseModel):
     category: str
     image_url: str
     size_chart: dict[str, Any] | None = None
+
+    @field_validator("image_url")
+    @classmethod
+    def _validate_https_image_url(cls, value: str) -> str:
+        trimmed = value.strip()
+        parsed = urlsplit(trimmed)
+        if (
+            parsed.scheme.lower() != "https"
+            or not parsed.hostname
+            or parsed.username
+            or parsed.password
+        ):
+            raise ValueError("image_url must be a valid HTTPS URL without credentials")
+        return trimmed
 
 
 @router.get("/dashboard")

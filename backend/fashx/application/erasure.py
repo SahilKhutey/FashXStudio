@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import inspect
+import logging
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
@@ -12,6 +13,8 @@ from sqlalchemy import bindparam, text
 
 from fashx.core.events import StoragePurgeRequested
 from fashx.integration.outbox import OutboxMessage
+
+logger = logging.getLogger(__name__)
 
 # Single source of truth for table classification (Rule I16, Gate G4)
 BIOMETRIC_TABLES: list[str] = [
@@ -179,8 +182,13 @@ async def erase_biometrics(
                 for r in rows:
                     if isinstance(r, (list, tuple)) and r and r[0]:
                         keys.append(r[0])
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning(
+                "Could not collect user_media keys during erasure for user %s: %s",
+                user_id,
+                exc,
+                exc_info=True,
+            )
 
         try:
             res_uploads = session.execute(
@@ -200,8 +208,13 @@ async def erase_biometrics(
                             keys.append(r[0])
                         if r[1]:
                             keys.append(r[1])
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning(
+                "Could not collect media_uploads keys during erasure for user %s: %s",
+                user_id,
+                exc,
+                exc_info=True,
+            )
 
     # 3. Delete from biometric tables without swallowing errors
     session = getattr(uow, "session", None)
@@ -419,18 +432,38 @@ def execute_storage_erasure_task(
     keys = payload.get("keys", [])
     user_id = payload.get("user_id", "")
 
+    failed_ops: list[str] = []
     if storage:
         if keys:
             for k in keys:
                 try:
                     storage.delete(k)
-                except Exception:
-                    pass
+                except Exception as exc:
+                    failed_ops.append(f"key:{k}")
+                    logger.warning(
+                        "Failed deleting storage key %s during erasure for user %s: %s",
+                        k,
+                        user_id,
+                        exc,
+                        exc_info=True,
+                    )
         if prefix:
             try:
                 storage.delete_prefix(prefix)
-            except Exception:
-                pass
+            except Exception as exc:
+                failed_ops.append(f"prefix:{prefix}")
+                logger.warning(
+                    "Failed deleting storage prefix %s during erasure for user %s: %s",
+                    prefix,
+                    user_id,
+                    exc,
+                    exc_info=True,
+                )
+
+    if failed_ops:
+        raise RuntimeError(
+            f"Storage erasure incomplete for user {user_id}: {', '.join(failed_ops[:5])}"
+        )
 
     user_hash = hmac.new(server_secret, user_id.encode("utf-8"), hashlib.sha256).hexdigest()
     return user_hash

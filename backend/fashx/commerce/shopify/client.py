@@ -2,11 +2,30 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from typing import Any
 
 import httpx
 
 _SHOP_DOMAIN_RE = re.compile(r"^[a-z0-9][a-z0-9-]*\.myshopify\.com$")
+
+
+def _parse_retry_after(raw: str | None) -> float | None:
+    if not raw or not raw.strip():
+        return None
+    text = raw.strip()
+    try:
+        return max(0.0, float(text))
+    except ValueError:
+        pass
+    try:
+        dt = parsedate_to_datetime(text)
+    except (TypeError, ValueError, IndexError):
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=UTC)
+    return max(0.0, (dt - datetime.now(UTC)).total_seconds())
 
 
 def validate_shop_domain(shop_domain: str) -> str:
@@ -89,12 +108,12 @@ class ShopifyGraphQLClient:
                 reauth_required=True,
             )
         if response.status_code == 429:
-            retry_after = response.headers.get("Retry-After")
+            retry_after = _parse_retry_after(response.headers.get("Retry-After"))
             raise ShopifyAPIError(
                 "Shopify rate limit reached",
                 status_code=429,
                 retryable=True,
-                retry_after=float(retry_after) if retry_after else None,
+                retry_after=retry_after,
             )
         if response.status_code >= 500:
             raise ShopifyAPIError(
@@ -109,6 +128,8 @@ class ShopifyGraphQLClient:
             payload = response.json()
         except ValueError as exc:
             raise ShopifyAPIError("Invalid Shopify response format") from exc
+        if not isinstance(payload, dict):
+            raise ShopifyAPIError("Invalid Shopify response format")
 
         errors = payload.get("errors")
         if errors:

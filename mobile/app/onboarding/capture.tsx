@@ -15,6 +15,7 @@ import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useMe, syncMeState } from "../../src/api/hooks";
+import { useAuthStore } from "../../src/features/auth/authStore";
 import { prepareAndUploadPhoto, UploadPhotoResult } from "../../src/lib/upload";
 import { rejectKey } from "../../src/lib/qualityReasons";
 
@@ -36,7 +37,8 @@ export default function CaptureScreen() {
   const cameraRef = useRef<any>(null);
 
   const processAndUpload = async (rawUri: string) => {
-    if (!me?.user_id) {
+    const userId = me?.user_id || useAuthStore.getState().me?.user_id;
+    if (!userId) {
       setUploadError(t("common.error"));
       setState("result");
       return;
@@ -48,7 +50,7 @@ export default function CaptureScreen() {
     setUploadResult(null);
 
     try {
-      const res = await prepareAndUploadPhoto(me.user_id, rawUri, (p) => {
+      const res = await prepareAndUploadPhoto(userId, rawUri, (p) => {
         setProgress(p);
       });
 

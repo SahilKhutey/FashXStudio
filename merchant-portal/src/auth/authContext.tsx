@@ -7,8 +7,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { User } from "oidc-client-ts";
-import { configureApiAuth } from "../api/client";
+import { configureApiAuth, setActiveMerchant } from "../api/client";
 import { createOidcUserManager, isOidcConfigured } from "./oidc";
 
 type AuthContextValue = {
@@ -25,6 +26,7 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const configured = isOidcConfigured();
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(configured);
@@ -59,11 +61,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
     const handleUnloaded = () => {
       if (active) {
+        setActiveMerchant(null);
+        queryClient.clear();
         setUser(null);
       }
     };
     const handleExpired = () => {
       if (active) {
+        setActiveMerchant(null);
+        queryClient.clear();
         setUser(null);
         setError("Your session has expired. Please sign in again.");
       }
@@ -100,7 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       manager.events.removeUserUnloaded(handleUnloaded);
       manager.events.removeAccessTokenExpired(handleExpired);
     };
-  }, [configured]);
+  }, [configured, queryClient]);
 
   const login = useCallback(async () => {
     setError(null);
@@ -127,6 +133,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     setError(null);
+    setActiveMerchant(null);
+    queryClient.clear();
     if (!configured) {
       setUser(null);
       return;
@@ -134,7 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const manager = createOidcUserManager();
     await manager.removeUser();
     setUser(null);
-  }, [configured]);
+  }, [configured, queryClient]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

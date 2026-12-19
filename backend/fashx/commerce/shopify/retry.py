@@ -26,6 +26,6 @@ async def execute_with_retry[T](
             jitter = random.uniform(0.0, exponential * 0.25)  # noqa: S311
             delay = exponential + jitter
             if exc.retry_after is not None:
-                delay = max(delay, exc.retry_after)
+                delay = min(maximum_delay, max(delay, max(0.0, exc.retry_after)))
             await sleep_fn(delay)
     raise RuntimeError("Unreachable retry state")

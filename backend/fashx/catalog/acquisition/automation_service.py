@@ -234,8 +234,9 @@ async def execute_catalog_source_sync(
     final_status = "completed"
     final_error: str | None = None
 
+    adapter = None
+    owns_adapter = False
     try:
-        adapter = None
         if source_slug in registry.list_sources():
             adapter = registry.get(source_slug)
         elif (adapter_name == "shopify" or integration is not None) and integration is not None:
@@ -254,12 +255,15 @@ async def execute_catalog_source_sync(
                 AuthorizedHttpFeedAdapter,
             )
 
-            host = urlparse(feed_url).netloc.split(":")[0].lower()
+            host = (urlparse(feed_url).hostname or "").lower()
+            if not host:
+                raise ValueError(f"Invalid feed URL hostname for source '{source_slug}'")
             adapter = AuthorizedHttpFeedAdapter(
                 config=SourceConfig(source_slug=source_slug, name=source_slug, kind=source_kind),
                 feed_url=feed_url,
                 allowed_hostnames=(host,),
             )
+            owns_adapter = True
 
         if adapter is not None:
             engine = CatalogSyncEngine(session_factory)
@@ -278,8 +282,17 @@ async def execute_catalog_source_sync(
             if not report.success:
                 final_status = "partial_failure"
         elif source_kind == "file_drop" and file_drop_ref and merchant_id is not None:
-            csv_path = Path(file_drop_ref)
-            if not csv_path.exists():
+            csv_path = Path(file_drop_ref).resolve()
+            drop_root = os.getenv("CATALOG_FILE_DROP_DIR")
+            if drop_root:
+                allowed_root = Path(drop_root).resolve()
+                if not csv_path.is_relative_to(allowed_root):
+                    raise ValueError(
+                        f"CSV feed path must reside inside CATALOG_FILE_DROP_DIR: {allowed_root}"
+                    )
+            if csv_path.suffix.lower() != ".csv":
+                raise ValueError(f"CSV feed file must use .csv extension: {csv_path.name}")
+            if not csv_path.is_file():
                 raise FileNotFoundError(f"CSV feed file not found: {csv_path}")
             svc = CatalogSyncService(lambda: CatalogUnitOfWork(session_factory))
             csv_report = await svc.import_csv_feed(
@@ -303,6 +316,12 @@ async def execute_catalog_source_sync(
         logger.error("Catalog sync failed for source %s: %s", source_id, exc, exc_info=True)
         final_status = "failed"
         final_error = str(exc)[:500]
+    finally:
+        if owns_adapter and adapter is not None and hasattr(adapter, "close"):
+            try:
+                await adapter.close()
+            except Exception as close_exc:
+                logger.warning("Failed closing catalog adapter for source %s: %s", source_id, close_exc)
 
     async with session_factory() as session:
         src_row = await session.get(CatalogSource, source_id)

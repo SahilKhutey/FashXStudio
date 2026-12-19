@@ -2,10 +2,38 @@
   "use strict";
 
   const SCRIPT = document.currentScript;
-  const API_BASE = (SCRIPT?.dataset.fashxApi || "https://api.fashxstudio.com").replace(/\/+$/, "");
+  const RAW_API_BASE = (SCRIPT?.dataset.fashxApi || "https://api.fashxstudio.com").replace(/\/+$/, "");
   const ROOT_SELECTOR = "[data-fashx-widget]";
   const MAX_BYTES = 10 * 1024 * 1024;
   const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+  function isSafeUrl(raw, allowLocalHttp = true) {
+    if (typeof raw !== "string" || !raw.trim()) return false;
+    try {
+      const u = new URL(raw, window.location?.origin || "https://api.fashxstudio.com");
+      if (u.protocol === "https:") return !u.username && !u.password;
+      if (allowLocalHttp && u.protocol === "http:") {
+        return (u.hostname === "localhost" || u.hostname === "127.0.0.1") && !u.username && !u.password;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  const API_BASE = isSafeUrl(RAW_API_BASE, true) ? RAW_API_BASE : "https://api.fashxstudio.com";
+
+  function createIdempotencyKey() {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return crypto.randomUUID();
+    }
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
 
   const STATES = {
     INITIALIZING: "INITIALIZING",
@@ -132,7 +160,20 @@
       return messages[state] || "Please wait";
     }
 
+    clearError() {
+      const errEl = this.shadow.querySelector("[data-error]");
+      if (errEl) {
+        errEl.textContent = "";
+      }
+      const restartBtn = this.shadow.querySelector("[data-restart]");
+      if (restartBtn) {
+        restartBtn.hidden = true;
+      }
+    }
+
     async initialize() {
+      this.destroyed = false;
+      this.abortController = new AbortController();
       this.render();
       try {
         if (!this.widgetId || !this.productId) {
@@ -157,6 +198,7 @@
         this.sessionToken = session.session_token;
         this.product = session.product;
         this.config = { ...cfg, ...session.configuration, ...session.privacy };
+        this.clearError();
         this.setState(STATES.READY);
         this.renderProduct();
         this.recordBrowserEvent("WIDGET_LOADED");
@@ -183,6 +225,7 @@
             <h3>Virtual Try-On</h3>
             <p data-status role="status"></p>
             <p data-error class="error" role="alert"></p>
+            <button type="button" data-restart class="primary" hidden>Start new session</button>
             <div data-product></div>
             <div data-consent hidden>
               <p>Your photo will be processed to create an AI-generated visual simulation.</p>
@@ -213,16 +256,37 @@
 
       $("[data-open]").addEventListener("click", () => {
         $("[data-body]").hidden = false;
+        if (!this.sessionToken) {
+          this.initialize();
+          $("[data-body]").hidden = false;
+          return;
+        }
+        this.clearError();
         $("[data-consent]").hidden = false;
         this.setState(STATES.CONSENT_REQUIRED);
         this.recordBrowserEvent("WIDGET_OPENED");
       });
 
+      $("[data-restart]").addEventListener("click", () => {
+        this.sessionToken = null;
+        this.uploadId = null;
+        this.jobId = null;
+        this.idempotencyKey = null;
+        this.initialize();
+        const bodyEl = $("[data-body]");
+        if (bodyEl) bodyEl.hidden = false;
+      });
+
       $("[data-consent-check]").addEventListener("change", (ev) => {
+        this.clearError();
         $("[data-consent-continue]").disabled = !ev.target.checked;
       });
 
       $("[data-consent-continue]").addEventListener("click", async () => {
+        const btn = $("[data-consent-continue]");
+        if (btn.disabled) return;
+        btn.disabled = true;
+        this.clearError();
         try {
           await this.request("/widget/v1/consents", {
             method: "POST",
@@ -237,30 +301,46 @@
           this.setState(STATES.PHOTO_SELECTION);
         } catch (error) {
           this.showError(error);
+          btn.disabled = !$("[data-consent-check]").checked;
         }
       });
 
       $("[data-file]").addEventListener("change", (ev) => {
         const file = ev.target.files?.[0];
+        const preview = $("[data-preview]");
+        const submitBtn = $("[data-submit]");
         if (!file) return;
-        if (!ALLOWED_TYPES.includes(file.type)) {
-          this.showError(new Error("Please choose a JPEG, PNG, or WebP image"));
-          return;
-        }
-        if (file.size > MAX_BYTES) {
-          this.showError(new Error("Your image exceeds the 10 MB upload limit"));
+        if (!ALLOWED_TYPES.includes(file.type) || file.size > MAX_BYTES) {
+          if (this.previewObjectUrl) {
+            URL.revokeObjectURL(this.previewObjectUrl);
+            this.previewObjectUrl = null;
+          }
+          this.photo = null;
+          this.uploadId = null;
+          this.idempotencyKey = null;
+          preview.hidden = true;
+          preview.removeAttribute("src");
+          submitBtn.disabled = true;
+          this.showError(
+            new Error(
+              !ALLOWED_TYPES.includes(file.type)
+                ? "Please choose a JPEG, PNG, or WebP image"
+                : "Your image exceeds the 10 MB upload limit"
+            )
+          );
           return;
         }
         if (this.previewObjectUrl) {
           URL.revokeObjectURL(this.previewObjectUrl);
         }
+        this.clearError();
         this.photo = file;
+        this.uploadId = null;
         this.idempotencyKey = null;
         this.previewObjectUrl = URL.createObjectURL(file);
-        const preview = $("[data-preview]");
         preview.src = this.previewObjectUrl;
         preview.hidden = false;
-        $("[data-submit]").disabled = false;
+        submitBtn.disabled = false;
         this.setState(STATES.PHOTO_PREVIEW);
         this.recordBrowserEvent("WIDGET_PHOTO_SELECTED");
       });
@@ -280,6 +360,10 @@
           size_bytes: this.photo.size,
         }),
       });
+
+      if (!isSafeUrl(reservation?.upload_url, true)) {
+        throw new Error("Upload URL is invalid or insecure");
+      }
 
       // Never attach FashX Authorization token to the signed storage request.
       const putRes = await fetch(reservation.upload_url, {
@@ -303,12 +387,15 @@
 
     async startTryOn() {
       this.inFlight = true;
+      this.clearError();
       const submitBtn = this.shadow.querySelector("[data-submit]");
       if (submitBtn) submitBtn.disabled = true;
       try {
-        await this.uploadPhoto();
+        if (!this.uploadId) {
+          await this.uploadPhoto();
+        }
         if (!this.idempotencyKey) {
-          this.idempotencyKey = crypto.randomUUID();
+          this.idempotencyKey = createIdempotencyKey();
         }
         const job = await this.request("/widget/v1/tryon", {
           method: "POST",
@@ -323,7 +410,7 @@
         await this.pollJob();
       } finally {
         this.inFlight = false;
-        if (submitBtn) submitBtn.disabled = false;
+        if (submitBtn) submitBtn.disabled = !this.photo;
       }
     }
 
@@ -342,6 +429,7 @@
         this.setState(status === "QUEUED" ? STATES.QUEUED : STATES.PROCESSING);
         await new Promise((resolve) => setTimeout(resolve, 3000));
       }
+      if (this.destroyed) return;
       throw new Error("The try-on is taking longer than expected. Please check again.");
     }
 
@@ -349,6 +437,9 @@
       const data = await this.request(
         `/widget/v1/tryon/${encodeURIComponent(this.jobId)}/result`
       );
+      if (!isSafeUrl(data?.result?.image_url, true)) {
+        throw new Error("Result image URL is invalid or unavailable");
+      }
       const imageEl = this.shadow.querySelector("[data-result-image]");
       imageEl.src = data.result.image_url;
       this.shadow.querySelector("[data-disclosure]").textContent =
@@ -388,9 +479,15 @@
       if (errEl) {
         errEl.textContent = error?.message || "Please try again later";
       }
+      const restartBtn = this.shadow.querySelector("[data-restart]");
       if (error?.status === 401) {
+        this.sessionToken = null;
+        this.uploadId = null;
+        this.idempotencyKey = null;
+        if (restartBtn) restartBtn.hidden = false;
         this.setState(STATES.SESSION_EXPIRED);
       } else {
+        if (restartBtn && !this.sessionToken) restartBtn.hidden = false;
         this.setState(STATES.ERROR);
       }
     }

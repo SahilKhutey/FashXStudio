@@ -4,7 +4,7 @@ from datetime import date
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -167,10 +167,15 @@ async def download_dashboard_export(
     db: AsyncSession = Depends(get_db_session),
     storage: Any = Depends(get_storage),
 ) -> dict[str, str]:
-    url = await MerchantExportService(db, storage).get_download_url(
-        merchant_id=context.merchant_id,
-        export_id=export_id,
-    )
+    try:
+        url = await MerchantExportService(db, storage).get_download_url(
+            merchant_id=context.merchant_id,
+            export_id=export_id,
+        )
+    except HTTPException as exc:
+        if exc.status_code == status.HTTP_410_GONE:
+            await db.commit()
+        raise
     return {"download_url": url}
 
 
@@ -220,8 +225,12 @@ async def create_support_ticket(
 
 @router.get("/support", response_model=list[SupportTicketResponse])
 async def list_support_tickets(
+    limit: int = Query(50, ge=1, le=200),
     context: MerchantContext = Depends(require_merchant_permission("support:create")),
     db: AsyncSession = Depends(get_db_session),
 ) -> list[SupportTicketResponse]:
-    tickets = await MerchantSupportService(db).list_tickets(merchant_id=context.merchant_id)
+    tickets = await MerchantSupportService(db).list_tickets(
+        merchant_id=context.merchant_id,
+        limit=limit,
+    )
     return [SupportTicketResponse.model_validate(t) for t in tickets]

@@ -17,17 +17,37 @@ _FORBIDDEN_EVENT_KEYS = frozenset(
         "api_key",
         "token",
         "measurements",
+        "authorization",
+        "password",
+        "secret",
+        "cookie",
     }
 )
 
 
-def sanitize_event_context(context: dict[str, Any] | None) -> dict[str, Any]:
+def _sanitize_value(value: Any, *, depth: int) -> Any:
+    if isinstance(value, dict):
+        if depth <= 0:
+            return None
+        return {
+            k: _sanitize_value(v, depth=depth - 1)
+            for k, v in value.items()
+            if str(k).lower() not in _FORBIDDEN_EVENT_KEYS
+        }
+    if isinstance(value, list):
+        if depth <= 0:
+            return None
+        return [_sanitize_value(item, depth=depth - 1) for item in value[:50]]
+    return value
+
+
+def sanitize_event_context(context: dict[str, Any] | None, *, max_depth: int = 4) -> dict[str, Any]:
     if not context:
         return {}
     return {
-        k: v
+        k: _sanitize_value(v, depth=max_depth - 1)
         for k, v in context.items()
-        if k.lower() not in _FORBIDDEN_EVENT_KEYS
+        if str(k).lower() not in _FORBIDDEN_EVENT_KEYS
     }
 
 

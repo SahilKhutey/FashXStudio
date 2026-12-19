@@ -21,7 +21,7 @@ from fashx.catalog.search.contracts import (
 from fashx.catalog.search.search_service import FashionSearchService
 from fashx.catalog.search.suggestions import get_query_suggestions
 from fashx.core.database import get_db_session
-from fashx.security.deps import Principal, get_optional_principal
+from fashx.security.deps import Principal, get_optional_principal, parse_principal_uuid
 
 router = APIRouter(prefix="/search", tags=["search"])
 search_service = FashionSearchService()
@@ -73,7 +73,7 @@ async def search_products(
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
-    user_uuid = UUID(principal.user_id) if principal and principal.user_id else None
+    user_uuid = parse_principal_uuid(principal) if principal and principal.user_id else None
 
     def _sync_search(sync_sess) -> ProductSearchResponse:
         return search_service.search(sync_sess, search_req, user_id=user_uuid)
@@ -93,7 +93,7 @@ async def semantic_search(
     principal: Principal | None = Depends(get_optional_principal),
 ) -> ProductSearchResponse:
     """Natural-language semantic search retrieving products by stylistic intent and meaning."""
-    user_uuid = UUID(principal.user_id) if principal and principal.user_id else None
+    user_uuid = parse_principal_uuid(principal) if principal and principal.user_id else None
 
     def _sync_semantic(sync_sess) -> ProductSearchResponse:
         return search_service.semantic_search(sync_sess, request, user_id=user_uuid)
@@ -102,7 +102,7 @@ async def semantic_search(
         res = await session.run_sync(_sync_semantic)
         await session.commit()
         return res
-    except Exception as exc:
+    except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 
@@ -113,7 +113,7 @@ async def visual_search(
     principal: Principal | None = Depends(get_optional_principal),
 ) -> ProductSearchResponse:
     """Visual similarity search matching against Phase 06.3 image embeddings."""
-    user_uuid = UUID(principal.user_id) if principal and principal.user_id else None
+    user_uuid = parse_principal_uuid(principal) if principal and principal.user_id else None
 
     def _sync_visual(sync_sess) -> ProductSearchResponse:
         return search_service.visual_search(sync_sess, request, user_id=user_uuid)
@@ -126,7 +126,7 @@ async def visual_search(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except PermissionError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    except Exception as exc:
+    except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 
@@ -216,7 +216,7 @@ async def record_search_event(
     principal: Principal | None = Depends(get_optional_principal),
 ) -> dict[str, str]:
     """Record a shopper search interaction event (click, save, handoff)."""
-    user_uuid = UUID(principal.user_id) if principal and principal.user_id else None
+    user_uuid = parse_principal_uuid(principal) if principal and principal.user_id else None
 
     event_record = ProductSearchEventRecord(
         session_id=event_req.session_id,

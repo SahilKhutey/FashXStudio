@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import React, { useCallback, useEffect, useState } from "react";
+import { View, Text, StyleSheet, TouchableOpacity, Linking, Platform } from "react-native";
 import { Slot, useRouter, useSegments } from "expo-router";
 import { useTranslation } from "react-i18next";
 import "../src/i18n";
@@ -23,68 +23,75 @@ function AuthAndConfigGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const segments = useSegments();
 
-  const { session, setSession, setMe, setIsLoading, isLoading, hasSession, setHasSession, me } =
+  const { setSession, setMe, setIsLoading, isLoading, hasSession, setHasSession, me } =
     useAuthStore();
   const [remoteConfig, setRemoteConfig] = useState<RemoteConfig | null>(null);
   const [configLoading, setConfigLoading] = useState(true);
+  const [gateError, setGateError] = useState<string | null>(null);
+
+  const loadRemoteConfig = useCallback(async () => {
+    setConfigLoading(true);
+    setGateError(null);
+    try {
+      const cfg = await fetchRemoteConfig();
+      setRemoteConfig(cfg);
+    } catch {
+      // fetchRemoteConfig already falls back to cache/default
+    } finally {
+      setConfigLoading(false);
+    }
+  }, []);
 
   // 1. Fetch remote config & evaluate version / maintenance gates
   useEffect(() => {
-    let isMounted = true;
-    fetchRemoteConfig()
-      .then((cfg) => {
-        if (isMounted) {
-          setRemoteConfig(cfg);
-          setConfigLoading(false);
-        }
-      })
-      .catch(() => {
-        if (isMounted) setConfigLoading(false);
-      });
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+    void loadRemoteConfig();
+  }, [loadRemoteConfig]);
 
   // 2. Listen to Supabase auth state changes and sync backend /me
   useEffect(() => {
     let isMounted = true;
 
     const checkSession = async () => {
-      const devTok = getDevToken();
-      if (devTok) {
-        setHasSession(true);
-        try {
-          const me = await api<UserMe>("/me");
-          if (isMounted) setMe(me);
-        } catch {
-          // Token error handled by api client
+      try {
+        const devTok = getDevToken();
+        if (devTok) {
+          setHasSession(true);
+          try {
+            const meResp = await api<UserMe>("/me");
+            if (isMounted) setMe(meResp);
+          } catch {
+            // Token error handled by api client
+          }
+          return;
         }
-        if (isMounted) setIsLoading(false);
-        return;
-      }
 
-      const {
-        data: { session: currentSession },
-      } = await supabase.auth.getSession();
+        const {
+          data: { session: currentSession },
+        } = await supabase.auth.getSession();
 
-      if (isMounted) {
+        if (!isMounted) return;
         setSession(currentSession);
         if (currentSession) {
           try {
-            const me = await api<UserMe>("/me");
-            if (isMounted) setMe(me);
+            const meResp = await api<UserMe>("/me");
+            if (isMounted) setMe(meResp);
           } catch {
             // Backend /me may fail if token is invalid or server is unreachable
           }
         } else {
           setMe(null);
         }
-        setIsLoading(false);
+      } catch {
+        if (isMounted) {
+          setSession(null);
+          setMe(null);
+        }
+      } finally {
+        if (isMounted) setIsLoading(false);
       }
     };
 
-    checkSession();
+    void checkSession();
 
     const {
       data: { subscription },
@@ -92,19 +99,21 @@ function AuthAndConfigGate({ children }: { children: React.ReactNode }) {
       if (getDevToken()) {
         return;
       }
-      if (isMounted) {
+      try {
+        if (!isMounted) return;
         setSession(newSession);
         if (newSession) {
           try {
-            const me = await api<UserMe>("/me");
-            if (isMounted) setMe(me);
+            const meResp = await api<UserMe>("/me");
+            if (isMounted) setMe(meResp);
           } catch {
             // Token error handled by api client
           }
         } else {
           setMe(null);
         }
-        setIsLoading(false);
+      } finally {
+        if (isMounted) setIsLoading(false);
       }
     });
 
@@ -142,6 +151,16 @@ function AuthAndConfigGate({ children }: { children: React.ReactNode }) {
         <Text style={styles.gateMessage}>
           {t("config.maintenanceMessage")}
         </Text>
+        <TouchableOpacity
+          style={styles.gateButton}
+          onPress={() => {
+            void loadRemoteConfig();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={t("common.retry")}
+        >
+          <Text style={styles.gateButtonText}>{t("common.retry")}</Text>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -151,14 +170,31 @@ function AuthAndConfigGate({ children }: { children: React.ReactNode }) {
     remoteConfig?.min_app_version &&
     compareVersions(getAppVersion(), remoteConfig.min_app_version) < 0
   ) {
+    const handleOpenStore = () => {
+      setGateError(null);
+      const storeUrl =
+        Platform.OS === "ios"
+          ? "https://apps.apple.com"
+          : "https://play.google.com/store/apps";
+      Linking.openURL(storeUrl).catch(() => {
+        setGateError("Unable to open the app store right now.");
+      });
+    };
+
     return (
       <View style={styles.centerContainer}>
         <Text style={styles.gateTitle} accessibilityRole="header">
           {t("config.updateRequired")}
         </Text>
         <Text style={styles.gateMessage}>{t("config.updateMessage")}</Text>
+        {gateError ? (
+          <Text style={styles.gateErrorText} accessibilityRole="alert">
+            {gateError}
+          </Text>
+        ) : null}
         <TouchableOpacity
           style={styles.gateButton}
+          onPress={handleOpenStore}
           accessibilityRole="button"
           accessibilityLabel={t("config.updateButton")}
         >
@@ -218,5 +254,11 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 16,
     fontWeight: "600",
+  },
+  gateErrorText: {
+    color: "#B91C1C",
+    fontSize: 13,
+    marginBottom: 12,
+    textAlign: "center",
   },
 });

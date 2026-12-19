@@ -115,6 +115,14 @@ export default function StyleQuizScreen() {
     return (
       <View style={styles.centerContainer}>
         <Text style={styles.emptyTitle}>{t("quiz.emptyCatalog")}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("common.retry")}
+          onPress={() => void refetch()}
+          style={[styles.retryButton, { marginBottom: 12 }]}
+        >
+          <Text style={styles.retryButtonText}>{t("common.retry")}</Text>
+        </Pressable>
         {isDevTokenEnabled() && (
           <Pressable
             accessibilityRole="button"
@@ -191,6 +199,13 @@ export default function StyleQuizScreen() {
       />
 
       <View style={styles.footer}>
+        {save.isError ? (
+          <Text style={styles.saveErrorText} accessibilityRole="alert">
+            {save.error instanceof Error
+              ? save.error.message
+              : t("common.error")}
+          </Text>
+        ) : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("common.continue")}
@@ -376,5 +391,11 @@ const styles = StyleSheet.create({
   devSkipText: {
     color: "#4F46E5",
     fontWeight: "600",
+  },
+  saveErrorText: {
+    color: "#B91C1C",
+    fontSize: 13,
+    marginBottom: 10,
+    textAlign: "center",
   },
 });

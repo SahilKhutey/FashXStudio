@@ -67,11 +67,15 @@ def create_app(settings: Any | None = None) -> FastAPI:
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=[
+            "Accept",
             "Authorization",
             "Content-Type",
             "Idempotency-Key",
+            "X-Merchant-ID",
             "X-Request-ID",
+            "X-Tenant-ID",
             "X-Trace-ID",
+            "X-Widget-Session",
         ],
     )
 

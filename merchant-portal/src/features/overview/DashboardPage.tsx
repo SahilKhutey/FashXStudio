@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useAuth } from "../../auth/authContext";
 import { getOverview } from "./api";
 
 type MetricCardProps = {
@@ -24,12 +23,11 @@ function dateString(date: Date): string {
 }
 
 export function DashboardPage() {
-  const { logout } = useAuth();
   const [days, setDays] = useState(30);
   const filters = useMemo(() => {
     const end = new Date();
     const start = new Date(end);
-    start.setDate(start.getDate() - days);
+    start.setDate(start.getDate() - Math.max(0, days - 1));
     return {
       start_date: dateString(start),
       end_date: dateString(end),
@@ -44,24 +42,7 @@ export function DashboardPage() {
     retry: 1,
   });
 
-  if (query.isLoading) {
-    return <p>Loading merchant dashboard...</p>;
-  }
-  if (query.isError) {
-    return (
-      <section role="alert">
-        <p>Unable to load dashboard data.</p>
-        <button type="button" onClick={() => query.refetch()}>
-          Retry
-        </button>
-      </section>
-    );
-  }
-
   const data = query.data;
-  if (!data) {
-    return <p>Dashboard data is unavailable.</p>;
-  }
 
   return (
     <main>
@@ -79,17 +60,29 @@ export function DashboardPage() {
             <option value={90}>Last 90 days</option>
           </select>
         </label>
-        <button
-          type="button"
-          onClick={() => {
-            void logout();
-          }}
-        >
-          Sign out
-        </button>
       </header>
 
-      <section className="metric-grid">
+      {query.isLoading ? <p>Loading merchant dashboard...</p> : null}
+      {query.isError ? (
+        <section className="alert-error" role="alert">
+          <p>Unable to load dashboard data.</p>
+          <button
+            type="button"
+            onClick={() => {
+              void query.refetch();
+            }}
+          >
+            Retry
+          </button>
+        </section>
+      ) : null}
+
+      {!query.isLoading && !query.isError && !data ? (
+        <p>Dashboard data is unavailable.</p>
+      ) : null}
+
+      {!query.isError && data ? (
+        <section className="metric-grid">
         <MetricCard
           title="Active products"
           value={data.active_products}
@@ -136,7 +129,8 @@ export function DashboardPage() {
               : `${data.currency ?? ""} ${data.estimated_cost}`
           }
         />
-      </section>
+        </section>
+      ) : null}
     </main>
   );
 }

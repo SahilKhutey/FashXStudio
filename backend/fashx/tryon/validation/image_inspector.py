@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import hashlib
 import io
+import logging
 from dataclasses import dataclass
 
 from PIL import Image, ImageOps
+
+logger = logging.getLogger(__name__)
 
 from .config import ImageValidationConfig
 from .error_codes import (
@@ -103,8 +106,8 @@ class ImageInspector:
                     transposed = ImageOps.exif_transpose(img)
                     if transposed is not None:
                         img = transposed
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.warning("Failed to apply EXIF orientation normalization: %s", exc)
 
                 # Convert to RGB (removing alpha channel or palette)
                 rgb_img = img.convert("RGB")

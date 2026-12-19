@@ -152,6 +152,8 @@ async def process_webhook_delivery(
                         .where(
                             MerchantOffer.merchant_id == merchant_id,
                             MerchantOffer.source_product_id.in_(id_candidates),
+                            MerchantOffer.takedown_status == "NONE",
+                            MerchantOffer.status != "DELISTED",
                         )
                         .values(
                             in_stock=in_stock,
@@ -162,7 +164,23 @@ async def process_webhook_delivery(
                         )
                     )
                     await session.commit()
-        elif topic in ("app/uninstalled", "app/scopes_update"):
+        elif topic == "app/uninstalled":
+            final_status = WebhookDeliveryStatus.PROCESSED.value
+        elif topic == "app/scopes_update":
+            current_scopes = payload.get("current")
+            if isinstance(current_scopes, list):
+                normalized_scopes = sorted(
+                    {str(s).strip() for s in current_scopes if isinstance(s, str) and s.strip()}
+                )
+                async with session_factory() as session:
+                    rec_delivery = await session.get(ShopifyWebhookDelivery, delivery_id)
+                    if rec_delivery is not None:
+                        integration = await session.get(
+                            CommerceIntegration, rec_delivery.integration_id
+                        )
+                        if integration is not None:
+                            integration.granted_scopes = normalized_scopes
+                            await session.commit()
             final_status = WebhookDeliveryStatus.PROCESSED.value
         else:
             final_status = WebhookDeliveryStatus.IGNORED.value

@@ -7,7 +7,7 @@ import { useMe } from "../../src/api/hooks";
 import { queryKeys } from "../../src/app-shell/queryKeys";
 import { useAuthStore } from "../../src/features/auth/authStore";
 import { rejectKey } from "../../src/lib/qualityReasons";
-import { prepareAndUploadPhoto } from "../../src/lib/upload";
+import { UploadError, prepareAndUploadPhoto } from "../../src/lib/upload";
 import { PhotoInstructions } from "../../src/features/tryon/components/PhotoInstructions";
 import { GalleryPicker } from "../../src/features/tryon/components/GalleryPicker";
 import { PhotoPreview } from "../../src/features/tryon/components/PhotoPreview";
@@ -78,11 +78,17 @@ export default function TryOnCaptureRoute() {
         router.replace("/settings");
       }
     } catch (err) {
-      const code =
-        typeof err === "object" && err !== null && "code" in err
-          ? String((err as { code?: unknown }).code ?? "")
-          : undefined;
-      setError(mapTryOnErrorCode(code));
+      if (err instanceof UploadError) {
+        setError(
+          err.code ? mapTryOnErrorCode(err.code, err.message) : err.message,
+        );
+      } else {
+        const code =
+          typeof err === "object" && err !== null && "code" in err
+            ? String((err as { code?: unknown }).code ?? "")
+            : undefined;
+        setError(mapTryOnErrorCode(code));
+      }
     } finally {
       setUploading(false);
     }
@@ -104,7 +110,9 @@ export default function TryOnCaptureRoute() {
       <PhotoPreview
         uri={selectedUri}
         submitting={uploading || startTryOn.isPending}
+        error={error}
         onRetake={() => {
+          setError(null);
           setSelectedUri(null);
           setMode("instructions");
         }}

@@ -18,7 +18,7 @@ from database.models.tenant import (
     TenantMember,
 )
 from fashx.core.database import get_db_session
-from fashx.security.deps import Principal, get_principal
+from fashx.security.deps import Principal, get_principal, parse_principal_uuid
 from fashx.security.errors import forbidden, unauthorized
 
 from .context import MerchantContext
@@ -125,7 +125,7 @@ async def get_merchant_context(
 
     return await resolve_merchant_context(
         db,
-        user_id=UUID(principal.user_id),
+        user_id=parse_principal_uuid(principal),
         tenant_id=selected_tenant,
     )
 

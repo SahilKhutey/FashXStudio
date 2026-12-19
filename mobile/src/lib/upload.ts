@@ -36,6 +36,48 @@ export async function prepareAndUploadPhoto(
   }
 }
 
+export class UploadError extends Error {
+  status: number;
+  code?: string;
+  reject_reason?: string;
+  reason?: string;
+
+  constructor(
+    message: string,
+    status: number,
+    meta?: { code?: string; reject_reason?: string; reason?: string },
+  ) {
+    super(message);
+    this.name = "UploadError";
+    this.status = status;
+    this.code = meta?.code;
+    this.reject_reason = meta?.reject_reason;
+    this.reason = meta?.reason;
+  }
+}
+
+function toUploadError(status: number, body: unknown): UploadError {
+  const errObj =
+    typeof body === "object" && body !== null
+      ? ((body as { error?: unknown }).error ?? body)
+      : undefined;
+  const rec =
+    typeof errObj === "object" && errObj !== null
+      ? (errObj as Record<string, unknown>)
+      : {};
+  const msg =
+    typeof rec.message === "string" && rec.message.trim()
+      ? rec.message
+      : typeof rec.detail === "string" && rec.detail.trim()
+        ? rec.detail
+        : `Photo upload failed (HTTP ${status}).`;
+  return new UploadError(msg, status, {
+    code: typeof rec.code === "string" ? rec.code : undefined,
+    reject_reason: typeof rec.reject_reason === "string" ? rec.reject_reason : undefined,
+    reason: typeof rec.reason === "string" ? rec.reason : undefined,
+  });
+}
+
 function sendUploadOnce(
   userId: string,
   uri: string,
@@ -49,9 +91,12 @@ function sendUploadOnce(
     type: "image/jpeg",
   } as any);
 
+  const base = env.apiUrl.replace(/\/+$/, "");
+
   return new Promise((resolve, reject) => {
     const x = new XMLHttpRequest();
-    x.open("POST", `${env.apiUrl}/api/v1/profile/${userId}/photos`);
+    x.timeout = 45_000;
+    x.open("POST", `${base}/api/v1/profile/${encodeURIComponent(userId)}/photos`);
     if (token) {
       x.setRequestHeader("Authorization", `Bearer ${token}`);
     }
@@ -70,7 +115,13 @@ function sendUploadOnce(
       resolve({ status: x.status, body });
     };
     x.onerror = () => {
-      reject(new Error("Network error during upload"));
+      reject(new UploadError("Network error during upload", 0, { code: "network_error" }));
+    };
+    x.ontimeout = () => {
+      reject(new UploadError("Upload timed out. Please try again.", 0, { code: "upload_timeout" }));
+    };
+    x.onabort = () => {
+      reject(new UploadError("Upload was cancelled.", 0, { code: "upload_aborted" }));
     };
     x.send(form);
   });
@@ -101,10 +152,10 @@ export async function uploadPhoto(
       if (retry.status >= 200 && retry.status < 300) {
         return retry.body as UploadPhotoResult;
       }
-      throw retry.body?.error || retry.body;
+      throw toUploadError(retry.status, retry.body);
     }
     await supabase.auth.signOut();
   }
 
-  throw first.body?.error || first.body;
+  throw toUploadError(first.status, first.body);
 }

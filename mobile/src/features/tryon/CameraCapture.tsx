@@ -44,10 +44,18 @@ export function CameraCapture({ onCapture, onCancel }: Props) {
           onPress={
             permState === "BLOCKED"
               ? () => {
-                  void Linking.openSettings();
+                  setCaptureError(null);
+                  void Linking.openSettings().catch(() => {
+                    setCaptureError(
+                      "Unable to open system settings. Please enable camera access manually."
+                    );
+                  });
                 }
               : () => {
-                  void requestPermission();
+                  setCaptureError(null);
+                  void requestPermission().catch(() => {
+                    setCaptureError("Unable to request camera permission. Please try again.");
+                  });
                 }
           }
           style={styles.button}
@@ -56,6 +64,9 @@ export function CameraCapture({ onCapture, onCancel }: Props) {
             {permState === "BLOCKED" ? "Open settings" : "Allow camera"}
           </Text>
         </Pressable>
+        {captureError ? (
+          <Text style={styles.permissionErrorText}>{captureError}</Text>
+        ) : null}
         {onCancel ? (
           <Pressable onPress={onCancel} style={styles.secondaryButton}>
             <Text style={styles.secondaryButtonText}>Cancel</Text>
@@ -79,6 +90,8 @@ export function CameraCapture({ onCapture, onCancel }: Props) {
       });
       if (photo?.uri) {
         onCapture(photo.uri);
+      } else {
+        setCaptureError("Unable to capture photo. Please try again.");
       }
     } catch {
       setCaptureError("Unable to capture photo. Please try again.");
@@ -137,6 +150,12 @@ const styles = StyleSheet.create({
     textAlign: "center",
     paddingHorizontal: 16,
     paddingTop: 8,
+  },
+  permissionErrorText: {
+    color: "#B91C1C",
+    textAlign: "center",
+    fontSize: 13,
+    paddingHorizontal: 16,
   },
   camera: {
     flex: 1,

@@ -5,6 +5,7 @@ import { VisualSimulationNotice } from "./VisualSimulationNotice";
 interface Props {
   uri: string;
   submitting?: boolean;
+  error?: string | null;
   onRetake: () => void;
   onConfirm: () => void;
 }
@@ -12,6 +13,7 @@ interface Props {
 export function PhotoPreview({
   uri,
   submitting = false,
+  error = null,
   onRetake,
   onConfirm,
 }: Props) {
@@ -33,6 +35,12 @@ export function PhotoPreview({
       </Text>
 
       <VisualSimulationNotice />
+
+      {error ? (
+        <View style={styles.errorBox} accessibilityRole="alert">
+          <Text style={styles.errorText}>{error}</Text>
+        </View>
+      ) : null}
 
       <Pressable
         disabled={submitting}
@@ -62,6 +70,14 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: "700", color: "#111827" },
   image: { width: "100%", flex: 1, borderRadius: 12, backgroundColor: "#F3F4F6" },
   consentText: { fontSize: 13, lineHeight: 19, color: "#4B5563" },
+  errorBox: {
+    backgroundColor: "#FEF2F2",
+    borderColor: "#FCA5A5",
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 12,
+  },
+  errorText: { fontSize: 13, lineHeight: 18, color: "#B42318" },
   secondaryButton: {
     padding: 14,
     borderRadius: 12,

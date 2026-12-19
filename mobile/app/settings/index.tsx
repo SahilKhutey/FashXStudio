@@ -30,11 +30,17 @@ export default function SettingsScreen() {
 
   const { colors, spacing, radius } = useDesignTokens();
 
-  const { data: profile, isLoading: isProfileLoading } = useDerivedProfile(
-    userId,
-    Boolean(userId)
-  );
-  const { data: fitProfile } = useQuery({
+  const {
+    data: profile,
+    isLoading: isProfileLoading,
+    isError: isProfileError,
+    refetch: refetchProfile,
+  } = useDerivedProfile(userId, Boolean(userId));
+  const {
+    data: fitProfile,
+    isError: isFitProfileError,
+    refetch: refetchFitProfile,
+  } = useQuery({
     queryKey: ["fitProfile", userId],
     queryFn: fitProfileApi.getProfile,
     enabled: Boolean(userId),
@@ -44,7 +50,10 @@ export default function SettingsScreen() {
   const [isDeletingPhoto, setIsDeletingPhoto] = useState(false);
   const [isRevokingConsent, setIsRevokingConsent] = useState(false);
   const [isErasingAccount, setIsErasingAccount] = useState(false);
-  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<{
+    kind: "ok" | "err";
+    text: string;
+  } | null>(null);
   const [showDiagnostics, setShowDiagnostics] = useState(false);
 
   const activePhoto: UserPhotoItem | undefined =
@@ -81,9 +90,12 @@ export default function SettingsScreen() {
           });
           await qc.invalidateQueries({ queryKey: queryKeys.derivedProfile(userId) });
           await qc.invalidateQueries({ queryKey: queryKeys.me(userId) });
-          setActionNotice("Photo deleted successfully.");
+          setActionNotice({ kind: "ok", text: "Photo deleted successfully." });
         } catch (e: any) {
-          setActionNotice(e?.message || "Failed to delete photo.");
+          setActionNotice({
+            kind: "err",
+            text: e?.message || "Failed to delete photo.",
+          });
         } finally {
           setIsDeletingPhoto(false);
         }
@@ -106,9 +118,15 @@ export default function SettingsScreen() {
           });
           await qc.invalidateQueries({ queryKey: queryKeys.derivedProfile(userId) });
           await qc.invalidateQueries({ queryKey: queryKeys.me(userId) });
-          setActionNotice("Consent revoked and photos purged.");
+          setActionNotice({
+            kind: "ok",
+            text: "Consent revoked and photos purged.",
+          });
         } catch (e: any) {
-          setActionNotice(e?.message || "Failed to revoke consent.");
+          setActionNotice({
+            kind: "err",
+            text: e?.message || "Failed to revoke consent.",
+          });
         } finally {
           setIsRevokingConsent(false);
         }
@@ -131,7 +149,10 @@ export default function SettingsScreen() {
           await signOut();
           router.replace("/(auth)/sign-in");
         } catch (e: any) {
-          setActionNotice(e?.message || "Failed to erase account.");
+          setActionNotice({
+            kind: "err",
+            text: e?.message || "Failed to erase account.",
+          });
           setIsErasingAccount(false);
         }
       }
@@ -161,12 +182,39 @@ export default function SettingsScreen() {
         <View
           style={[
             styles.noticeBanner,
-            { backgroundColor: colors.surfaceSecondary, borderColor: colors.brand },
+            actionNotice.kind === "err"
+              ? styles.noticeErrorBanner
+              : {
+                  backgroundColor: colors.surfaceSecondary,
+                  borderColor: colors.brand,
+                },
           ]}
+          accessibilityRole="alert"
         >
-          <AppText variant="body" style={{ color: colors.brand }}>
-            {actionNotice}
+          <AppText
+            variant="body"
+            style={{
+              flex: 1,
+              color: actionNotice.kind === "err" ? "#B91C1C" : colors.brand,
+            }}
+          >
+            {actionNotice.text}
           </AppText>
+          <Pressable
+            onPress={() => setActionNotice(null)}
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss notice"
+          >
+            <AppText
+              variant="caption"
+              style={{
+                fontWeight: "700",
+                color: actionNotice.kind === "err" ? "#7F1D1D" : colors.brand,
+              }}
+            >
+              Dismiss
+            </AppText>
+          </Pressable>
         </View>
       )}
 
@@ -229,6 +277,21 @@ export default function SettingsScreen() {
             color={colors.brand}
             style={{ marginVertical: spacing[4] }}
           />
+        ) : isProfileError ? (
+          <View style={styles.placeholderBox}>
+            <AppText
+              variant="body"
+              style={{ color: "#B91C1C", marginBottom: spacing[3] }}
+            >
+              Unable to load portrait status right now.
+            </AppText>
+            <Button
+              title="Retry"
+              variant="outline"
+              onPress={() => void refetchProfile()}
+              accessibilityLabel="Retry loading portrait status"
+            />
+          </View>
         ) : activePhoto ? (
           <View style={styles.photoContainer}>
             <View style={styles.rowBetween}>
@@ -293,24 +356,43 @@ export default function SettingsScreen() {
           title="Fit Profile & Measurements"
           subtitle="Manage body measurements and size recommendation consent"
         />
-        <View style={styles.rowBetween}>
-          <AppText variant="body" style={styles.boldLabel}>
-            Profile Status
-          </AppText>
-          <Badge
-            label={
-              fitProfile?.status === "PROFILE_READY" ? "READY" : "INCOMPLETE"
-            }
-            variant={
-              fitProfile?.status === "PROFILE_READY" ? "success" : "neutral"
-            }
-          />
-        </View>
-        <AppText variant="caption" color="textSecondary" style={{ marginTop: 4, marginBottom: spacing[3] }}>
-          {fitProfile?.measurements?.length
-            ? `${fitProfile.measurements.length} saved body measurement(s) · Default fit: ${fitProfile.default_fit_preference}`
-            : "Add body measurements to unlock size chart recommendations."}
-        </AppText>
+        {isFitProfileError ? (
+          <View style={styles.placeholderBox}>
+            <AppText
+              variant="body"
+              style={{ color: "#B91C1C", marginBottom: spacing[3] }}
+            >
+              Unable to load fit profile status.
+            </AppText>
+            <Button
+              title="Retry Fit Profile"
+              variant="outline"
+              onPress={() => void refetchFitProfile()}
+              accessibilityLabel="Retry loading fit profile status"
+            />
+          </View>
+        ) : (
+          <>
+            <View style={styles.rowBetween}>
+              <AppText variant="body" style={styles.boldLabel}>
+                Profile Status
+              </AppText>
+              <Badge
+                label={
+                  fitProfile?.status === "PROFILE_READY" ? "READY" : "INCOMPLETE"
+                }
+                variant={
+                  fitProfile?.status === "PROFILE_READY" ? "success" : "neutral"
+                }
+              />
+            </View>
+            <AppText variant="caption" color="textSecondary" style={{ marginTop: 4, marginBottom: spacing[3] }}>
+              {fitProfile?.measurements?.length
+                ? `${fitProfile.measurements.length} saved body measurement(s) · Default fit: ${fitProfile.default_fit_preference}`
+                : "Add body measurements to unlock size chart recommendations."}
+            </AppText>
+          </>
+        )}
         <Button
           title="Manage Fit Profile"
           variant="outline"
@@ -343,6 +425,12 @@ export default function SettingsScreen() {
           subtitle="Digital Personal Data Protection Act compliance"
         />
 
+        {isProfileError ? (
+          <AppText variant="body" style={{ color: "#B91C1C", paddingVertical: spacing[2] }}>
+            Unable to load consent statuses. Retry above to refresh.
+          </AppText>
+        ) : (
+          <>
         <View style={[styles.consentItem, { borderBottomColor: colors.border }]}>
           <View style={styles.consentTextGroup}>
             <AppText variant="body" style={styles.boldLabel}>
@@ -424,6 +512,8 @@ export default function SettingsScreen() {
             accessibilityLabel="Revoke body photo consent"
             style={{ marginTop: spacing[3] }}
           />
+        )}
+          </>
         )}
       </View>
 
@@ -513,10 +603,18 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   noticeBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
     borderWidth: 1,
     borderRadius: 8,
     padding: 12,
     marginBottom: 16,
+  },
+  noticeErrorBanner: {
+    backgroundColor: "#FEF2F2",
+    borderColor: "#FECACA",
   },
   card: {
     borderWidth: 1,

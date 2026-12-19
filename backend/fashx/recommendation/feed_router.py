@@ -25,8 +25,7 @@ from fashx.recommendation.router import (
     get_catalog_uow,
     get_profile_uow,
 )
-from fashx.security.deps import Principal, get_principal
-from fashx.security.errors import unauthorized
+from fashx.security.deps import Principal, get_principal, parse_principal_uuid
 
 feed_router = APIRouter(prefix="/feed", tags=["feed"])
 
@@ -58,10 +57,7 @@ async def record_feed_signal(
     Owned-resource rule: the signal's user is always the authenticated principal.
     Fail-closed and transactional.
     """
-    try:
-        user_id = UUID(principal.user_id)
-    except (ValueError, TypeError, AttributeError):
-        raise unauthorized("Authenticated identity has an invalid user ID")
+    user_id = parse_principal_uuid(principal)
 
     async with session_factory() as session:
         stmt = select(FeedSignal).where(
@@ -102,12 +98,17 @@ async def get_feed(
 ) -> FeedResponse:
     """Get personalized feed for the authenticated principal."""
     start_stage_recording()
-    user_id = UUID(principal.user_id)
+    user_id = parse_principal_uuid(principal)
+
+    max_offset = 200
+    offset = min(int(cursor), max_offset) if cursor and cursor.isdigit() else 0
+    fetch_limit = min(offset + limit + 1, max_offset + limit + 1)
+
     with stage("retrieval"):
         use_case = GenerateFeedUseCase(profile_uow, catalog_uow)
         cmd = GenerateFeedCommand(
             user_id=user_id,
-            limit=limit,
+            limit=fetch_limit,
             diversity_lambda=diversity,
         )
     with stage("scoring"):
@@ -116,9 +117,8 @@ async def get_feed(
     # Attach Server-Timing metrics header
     response.headers["Server-Timing"] = format_server_timing()
 
-    offset = int(cursor) if cursor and cursor.isdigit() else 0
-    paginated_items = result.items[offset : offset + limit] if offset > 0 else result.items[:limit]
-    has_more = (offset + len(paginated_items)) < len(result.items)
+    paginated_items = result.items[offset : offset + limit]
+    has_more = (offset + len(paginated_items)) < len(result.items) and (offset + limit) <= max_offset
     next_cursor = str(offset + limit) if has_more else None
 
     return FeedResponse(

@@ -7,7 +7,7 @@ import logging
 import socket
 from collections.abc import Sequence
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import httpx
 
@@ -91,8 +91,14 @@ def validate_source_url(
                 resolved_ips = [ipaddress.ip_address(info[4][0]) for info in addr_info]
 
             for ip_addr in resolved_ips:
+                # Unwrap IPv4-mapped IPv6 addresses (e.g. ::ffff:127.0.0.1) so IPv4 blocks apply
+                check_ip = (
+                    ip_addr.ipv4_mapped
+                    if isinstance(ip_addr, ipaddress.IPv6Address) and ip_addr.ipv4_mapped is not None
+                    else ip_addr
+                )
                 for network in DISALLOWED_NETWORKS:
-                    if ip_addr in network:
+                    if check_ip in network:
                         raise SecurityViolationError(
                             f"SSRF violation: Target hostname '{host}' resolves to prohibited IP '{ip_addr}' "
                             f"in disallowed network '{network}'."
@@ -173,14 +179,19 @@ class SourceHttpClient:
             if not redirect_target:
                 raise SecurityViolationError("Redirect response missing Location header.")
 
+            resolved_target = urljoin(url, redirect_target)
             # Validate target redirect
             validate_source_url(
-                redirect_target,
+                resolved_target,
                 allowed_hostnames=self.allowed_hostnames,
                 require_https=self.require_https,
                 resolve_dns=self.resolve_dns,
             )
-            resp = await self._client.get(redirect_target, headers=req_headers)
+            resp = await self._client.get(resolved_target, headers=req_headers)
+            if resp.is_redirect:
+                raise SecurityViolationError(
+                    f"Redirect chain exceeded maximum hop count (target='{resp.headers.get('location')}')."
+                )
 
         # Validate response content size bounding
         content_length_hdr = resp.headers.get("content-length")

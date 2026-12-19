@@ -64,7 +64,7 @@ def validate_release_config(config: ReleaseConfig) -> None:
 
         if not (config.database_url.startswith("postgresql") or config.database_url.startswith("postgres")):
             raise ValueError(
-                f"{config.app_env.capitalize()} requires PostgreSQL database (got: {config.database_url})"
+                f"{config.app_env.capitalize()} requires PostgreSQL database (got scheme: {parsed_db.scheme or 'missing'})"
             )
 
         if config.tryon_provider == "fashn_selfhost":
@@ -75,7 +75,7 @@ def validate_release_config(config: ReleaseConfig) -> None:
     if config.app_env == "production":
         if parsed_redis.scheme != "rediss":
             raise ValueError(
-                f"Production requires TLS-encrypted Redis connection (rediss://, got: {config.redis_url})"
+                f"Production requires TLS-encrypted Redis connection (rediss://, got scheme: {parsed_redis.scheme or 'missing'})"
             )
         if config.tryon_provider == "mock":
             raise ValueError("Production requires approved real tryon_provider (mock forbidden)")

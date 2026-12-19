@@ -15,7 +15,10 @@ export class ApiRequestError extends Error {
   }
 }
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000").replace(
+  /\/+$/,
+  "",
+);
 
 let accessTokenProvider: (() => Promise<string | null>) | null = null;
 let activeMerchantId: string | null = null;
@@ -44,7 +47,8 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  const response = await fetch(`${API_BASE}${normalizedPath}`, {
     ...init,
     headers,
     credentials: "omit",
@@ -60,8 +64,11 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
     const msg =
       typeof errObj === "string"
         ? errObj
-        : errObj.message ?? "Request failed";
-    throw new ApiRequestError(msg, response.status, errObj.code, errObj.request_id);
+        : errObj?.message ?? "Request failed";
+    const code = typeof errObj === "object" && errObj !== null ? errObj.code : undefined;
+    const requestId =
+      typeof errObj === "object" && errObj !== null ? errObj.request_id : undefined;
+    throw new ApiRequestError(msg, response.status, code, requestId);
   }
   return body as T;
 }

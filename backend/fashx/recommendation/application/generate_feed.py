@@ -88,9 +88,6 @@ class GenerateFeedUseCase:
 
             body = await self.profile_uow.body_profiles.get_by_user_id(cmd.user_id)
             pref = await self.profile_uow.preferences.get_by_user_id(cmd.user_id)
-            active_photo = await self.profile_uow.photos.get_active_photo(
-                cmd.user_id, "tryon_reference"
-            )
 
             # Style quiz archetype preferences
             onboarding = await self.profile_uow.onboarding_profiles.get_by_user_id(cmd.user_id)
@@ -128,9 +125,9 @@ class GenerateFeedUseCase:
                 feed_exclusions.add(ex.garment_id)
 
             user_build = body.build if body else "regular"
+            # Do not infer a warm undertone solely from uploading a try-on photo.
+            # Default to neutral until a real calibrated skin undertone is persisted.
             undertone = "neutral"
-            if active_photo:
-                undertone = "warm"
 
             budget_min = pref.budget_min if pref else None
             budget_max = pref.budget_max if pref else None
@@ -182,7 +179,24 @@ class GenerateFeedUseCase:
                 offers = await self.catalog_uow.offers.list_for_garment(g.id)
                 if not offers:
                     continue
-                top_offer = offers[0]
+
+                def _offer_sort_key(offer: Any) -> tuple[bool, float]:
+                    ts = (
+                        getattr(offer, "price_checked_at", None)
+                        or getattr(offer, "last_synced_at", None)
+                        or getattr(offer, "updated_at", None)
+                    )
+                    if isinstance(ts, datetime):
+                        epoch = (
+                            ts.replace(tzinfo=UTC).timestamp()
+                            if ts.tzinfo is None
+                            else ts.astimezone(UTC).timestamp()
+                        )
+                    else:
+                        epoch = 0.0
+                    return (bool(getattr(offer, "in_stock", False)), epoch)
+
+                top_offer = max(offers, key=_offer_sort_key)
                 enrichment = await self.catalog_uow.enrichments.get_by_garment_id(g.id)
                 attrs = enrichment.attributes_json if enrichment else {}
                 emb = enrichment.embedding if enrichment else None

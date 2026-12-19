@@ -16,25 +16,34 @@ import { supabase } from "../../src/lib/supabase";
 export default function VerifyScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const params = useLocalSearchParams<{ email: string; mode?: string }>();
-  const email = params.email || "";
+  const params = useLocalSearchParams<{ email?: string; mode?: string }>();
+  const email = (params.email || "").trim().toLowerCase();
+  const hasEmail = email.length > 0;
   const isSignup = params.mode === "signup";
 
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
-  const [cooldown, setCooldown] = useState(30);
+  const [cooldown, setCooldown] = useState(hasEmail ? 30 : 0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    if (cooldown <= 0) return;
+    if (!hasEmail || cooldown <= 0) return;
     const timer = setInterval(() => {
       setCooldown((prev) => Math.max(0, prev - 1));
     }, 1000);
     return () => clearInterval(timer);
-  }, [cooldown]);
+  }, [hasEmail, cooldown]);
+
+  const handleBackToSignIn = () => {
+    router.replace("/(auth)/sign-in");
+  };
 
   const handleVerifyOtp = async () => {
+    if (!hasEmail) {
+      setErrorMessage("Missing email address. Please return to sign in.");
+      return;
+    }
     const trimmedCode = code.trim();
     if (trimmedCode.length < 6) {
       setErrorMessage("Please enter the 6-digit code.");
@@ -65,6 +74,10 @@ export default function VerifyScreen() {
   };
 
   const handleResend = async () => {
+    if (!hasEmail) {
+      setErrorMessage("Missing email address. Please return to sign in.");
+      return;
+    }
     if (cooldown > 0 || resending) return;
     setResending(true);
     setErrorMessage(null);
@@ -90,6 +103,32 @@ export default function VerifyScreen() {
       setResending(false);
     }
   };
+
+  if (!hasEmail) {
+    return (
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={styles.container}
+      >
+        <View style={styles.card}>
+          <Text style={styles.title} accessibilityRole="header">
+            {t("auth.verifyTitle")}
+          </Text>
+          <Text style={styles.subtitle}>
+            We could not find your email address for verification. Please go back to sign in and request a new code.
+          </Text>
+          <TouchableOpacity
+            style={styles.button}
+            onPress={handleBackToSignIn}
+            accessibilityRole="button"
+            accessibilityLabel={t("dev.backToSignIn")}
+          >
+            <Text style={styles.buttonText}>{t("dev.backToSignIn")}</Text>
+          </TouchableOpacity>
+        </View>
+      </KeyboardAvoidingView>
+    );
+  }
 
   return (
     <KeyboardAvoidingView
@@ -163,6 +202,14 @@ export default function VerifyScreen() {
                 ? t("auth.resendCooldown", { seconds: cooldown })
                 : t("auth.resendCode")}
             </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.changeEmailButton}
+            onPress={handleBackToSignIn}
+            accessibilityRole="button"
+            accessibilityLabel={t("dev.backToSignIn")}
+          >
+            <Text style={styles.changeEmailText}>{t("dev.backToSignIn")}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -262,5 +309,13 @@ const styles = StyleSheet.create({
   },
   resendDisabled: {
     color: "#9CA3AF",
+  },
+  changeEmailButton: {
+    marginTop: 14,
+  },
+  changeEmailText: {
+    fontSize: 13,
+    fontWeight: "500",
+    color: "#6B7280",
   },
 });

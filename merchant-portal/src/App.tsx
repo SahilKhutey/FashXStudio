@@ -4,7 +4,12 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/authContext";
 import { CallbackPage } from "./auth/CallbackPage";
 import { LoginPage } from "./auth/LoginPage";
+import { PortalLayout } from "./components/PortalLayout";
+import { CatalogPage } from "./features/catalog/CatalogPage";
+import { ExportsPage } from "./features/exports/ExportsPage";
+import { IntegrationsPage } from "./features/integrations/IntegrationsPage";
 import { DashboardPage } from "./features/overview/DashboardPage";
+import { SupportPage } from "./features/support/SupportPage";
 
 const queryClient = new QueryClient();
 
@@ -19,7 +24,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
     return <Navigate to="/login" replace />;
   }
 
-  return <>{children}</>;
+  return <PortalLayout>{children}</PortalLayout>;
 }
 
 export function App() {
@@ -35,6 +40,38 @@ export function App() {
               element={
                 <RequireAuth>
                   <DashboardPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/catalog"
+              element={
+                <RequireAuth>
+                  <CatalogPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/integrations"
+              element={
+                <RequireAuth>
+                  <IntegrationsPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/exports"
+              element={
+                <RequireAuth>
+                  <ExportsPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/support"
+              element={
+                <RequireAuth>
+                  <SupportPage />
                 </RequireAuth>
               }
             />

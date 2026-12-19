@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -7,6 +7,7 @@ import {
   FlatList,
   ActivityIndicator,
   Alert,
+  ScrollView,
 } from "react-native";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
@@ -19,11 +20,20 @@ import {
 import {
   useDesignTokens,
   AppText,
+  CategoryChip,
   SectionHeader,
   spacing,
   radius,
 } from "../../src/design-system";
 import { LoadingState, ErrorState, EmptyState } from "../../src/components/states";
+
+const CLOSET_FILTERS = [
+  { id: "all", label: "All Saved" },
+  { id: "looks", label: "Try-On Looks" },
+  { id: "garments", label: "Garments" },
+] as const;
+
+type ClosetFilter = (typeof CLOSET_FILTERS)[number]["id"];
 
 export default function ClosetScreen() {
   const { t } = useTranslation();
@@ -39,6 +49,18 @@ export default function ClosetScreen() {
   const { mutate: removeItem } = useRemoveFromWardrobe();
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
+  const [activeFilter, setActiveFilter] = useState<ClosetFilter>("all");
+
+  const filteredItems = useMemo(() => {
+    const items = wardrobeItems ?? [];
+    if (activeFilter === "looks") {
+      return items.filter((item) => Boolean(item.tryon_artifact_id));
+    }
+    if (activeFilter === "garments") {
+      return items.filter((item) => !item.tryon_artifact_id);
+    }
+    return items;
+  }, [wardrobeItems, activeFilter]);
 
   const confirmRemove = (itemId: string, title?: string) => {
     Alert.alert(
@@ -147,6 +169,16 @@ export default function ClosetScreen() {
                 </AppText>
               </View>
             ) : null}
+            <TouchableOpacity
+              style={[styles.tryOnShortcut, { borderColor: colors.border }]}
+              onPress={() => router.push(`/garment/${item.garment_id}` as any)}
+              accessibilityRole="button"
+              accessibilityLabel={`Try on ${item.snapshot_title || item.garment_id}`}
+            >
+              <AppText variant="caption" color="textPrimary">
+                View &amp; Try On
+              </AppText>
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -182,6 +214,24 @@ export default function ClosetScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {count > 0 ? (
+        <View style={styles.filterBar}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterScroll}
+          >
+            {CLOSET_FILTERS.map((f) => (
+              <CategoryChip
+                key={f.id}
+                label={f.label}
+                selected={activeFilter === f.id}
+                onPress={() => setActiveFilter(f.id)}
+              />
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
       {removeError ? (
         <View style={styles.errorBanner}>
           <AppText variant="caption" style={styles.errorBannerText}>
@@ -197,7 +247,7 @@ export default function ClosetScreen() {
         </View>
       ) : null}
       <FlatList
-        data={wardrobeItems || []}
+        data={filteredItems}
         renderItem={renderItem}
         keyExtractor={(item) => item.item_id || item.garment_id}
         refreshing={isRefetching}
@@ -207,7 +257,7 @@ export default function ClosetScreen() {
           count > 0 ? (
             <SectionHeader
               title="My Closet"
-              subtitle={`${count} ${count === 1 ? "style" : "styles"} saved`}
+              subtitle={`${filteredItems.length} of ${count} saved`}
               actionLabel="Add more"
               onAction={() => router.push("/explore" as any)}
             />
@@ -216,10 +266,24 @@ export default function ClosetScreen() {
         ListEmptyComponent={
           <EmptyState
             icon="♧"
-            title="Your closet is empty"
-            message="Save garments and virtual try-on looks from your feed to build your collection."
-            actionLabel="Explore styles"
-            onAction={() => router.push("/explore" as any)}
+            title={
+              activeFilter === "all"
+                ? "Your closet is empty"
+                : "No matching items in this filter"
+            }
+            message={
+              activeFilter === "all"
+                ? "Save garments and virtual try-on looks from your feed to build your collection."
+                : "Switch to All Saved or add more garments from Explore."
+            }
+            actionLabel={activeFilter === "all" ? "Explore styles" : "Show all saved"}
+            onAction={() => {
+              if (activeFilter === "all") {
+                router.push("/explore" as any);
+              } else {
+                setActiveFilter("all");
+              }
+            }}
           />
         }
       />
@@ -310,5 +374,18 @@ const styles = StyleSheet.create({
     color: "#7F1D1D",
     fontSize: 12,
     fontWeight: "700",
+  },
+  filterBar: {
+    paddingHorizontal: spacing[4],
+    paddingTop: spacing[3],
+  },
+  filterScroll: {
+    gap: spacing[2],
+  },
+  tryOnShortcut: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 4,
+    borderWidth: 1,
   },
 });

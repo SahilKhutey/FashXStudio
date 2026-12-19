@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ipaddress
+import logging
 import socket
 from collections.abc import Sequence
 from urllib.parse import urlparse
@@ -11,6 +12,8 @@ import httpx
 
 from fashx.catalog.acquisition.image_validator import SafeImageValidator
 from fashx.catalog.images.validator import ValidatedImage, validate_image_bytes
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_MAX_DOWNLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
 DEFAULT_CONNECT_TIMEOUT = 5.0
@@ -148,7 +151,7 @@ class SafeImageFetcher:
                     if location:
                         try:
                             loc_parsed = urlparse(location)
-                            loc_host = (loc_parsed.netloc or "").split(":")[0].lower()
+                            loc_host = (loc_parsed.hostname or "").lower()
                             if loc_host:
                                 if (
                                     self.allowed_hosts is not None
@@ -168,8 +171,12 @@ class SafeImageFetcher:
                                     )
                         except ImageFetchError:
                             raise
-                        except Exception:
-                            pass
+                        except Exception as exc:
+                            logger.warning(
+                                "Failed validating image redirect location %r: %s",
+                                location,
+                                exc,
+                            )
                     raise ImageFetchError(
                         "redirect_prohibited",
                         f"HTTP redirect (status {status}) prohibited by policy",

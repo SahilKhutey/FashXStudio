@@ -225,6 +225,17 @@ export default function ProfileScreen() {
           }),
         });
 
+        // Persist Step 0 garment sizes so onboarding selections are not discarded
+        await api("/profile/me/category-sizes", {
+          method: "PUT",
+          body: JSON.stringify({
+            sizes: [
+              { category_code: "TOPS", size_system: "IN", size_label: topSize },
+              { category_code: "BOTTOMS", size_system: "IN", size_label: bottomSize },
+            ],
+          }),
+        });
+
         // Refresh Me cache and update auth store
         await syncMeState(qc);
 

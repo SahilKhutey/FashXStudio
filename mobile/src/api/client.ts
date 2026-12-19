@@ -118,6 +118,18 @@ async function requestOnce<T>(
   const timeoutMs = init.timeoutMs ?? 20_000;
   let timedOut = false;
 
+  const externalSignal = init.signal;
+  const onExternalAbort = () => {
+    controller.abort();
+  };
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+  }
+
   const timer = setTimeout(() => {
     timedOut = true;
     controller.abort();
@@ -167,6 +179,9 @@ async function requestOnce<T>(
     throw toApiError(error);
   } finally {
     clearTimeout(timer);
+    if (externalSignal) {
+      externalSignal.removeEventListener("abort", onExternalAbort);
+    }
   }
 }
 
