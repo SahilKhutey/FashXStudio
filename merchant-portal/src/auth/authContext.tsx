@@ -50,7 +50,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const manager = createOidcUserManager();
+    let manager;
+    try {
+      manager = createOidcUserManager();
+    } catch (err: unknown) {
+      setUser(null);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Merchant authentication configuration is invalid.",
+      );
+      setIsLoading(false);
+      return;
+    }
     let active = true;
 
     const handleLoaded = (loaded: User) => {

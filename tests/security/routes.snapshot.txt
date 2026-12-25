@@ -93,6 +93,7 @@ GET /api/v1/merchant/dashboard/exports/{export_id}/download
 GET /api/v1/merchant/dashboard/images
 GET /api/v1/merchant/dashboard/ingestion
 GET /api/v1/merchant/dashboard/integrations
+GET /api/v1/merchant/dashboard/memberships
 GET /api/v1/merchant/dashboard/overview
 GET /api/v1/merchant/dashboard/support
 GET /api/v1/merchant/dashboard/usage

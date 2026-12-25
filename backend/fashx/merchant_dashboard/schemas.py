@@ -151,3 +151,9 @@ class SupportTicketResponse(BaseModel):
     title: str
     status: str
     created_at: datetime
+
+
+class MerchantMembershipSummary(BaseModel):
+    merchant_id: UUID
+    merchant_name: str
+    role: str

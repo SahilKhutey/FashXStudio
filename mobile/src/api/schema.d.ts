@@ -6648,6 +6648,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/merchant/dashboard/memberships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Merchant Memberships */
+        get: operations["list_merchant_memberships_api_v1_merchant_dashboard_memberships_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/merchant/dashboard/overview": {
         parameters: {
             query?: never;
@@ -13522,6 +13539,18 @@ export interface components {
             technical_contact_id?: string | null;
             /** Takedown Contact Id */
             takedown_contact_id?: string | null;
+        };
+        /** MerchantMembershipSummary */
+        MerchantMembershipSummary: {
+            /**
+             * Merchant Id
+             * Format: uuid
+             */
+            merchant_id: string;
+            /** Merchant Name */
+            merchant_name: string;
+            /** Role */
+            role: string;
         };
         /** MerchantOfferDeactivateRequest */
         MerchantOfferDeactivateRequest: {
@@ -32918,6 +32947,26 @@ export interface operations {
             };
         };
     };
+    list_merchant_memberships_api_v1_merchant_dashboard_memberships_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantMembershipSummary"][];
+                };
+            };
+        };
+    };
     get_dashboard_overview_api_v1_merchant_dashboard_overview_get: {
         parameters: {
             query: {
@@ -33291,7 +33340,9 @@ export interface operations {
     };
     list_support_tickets_api_v1_merchant_dashboard_support_get: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+            };
             header?: {
                 "X-Merchant-ID"?: string | null;
             };

@@ -257,3 +257,36 @@ button.danger {
     grid-template-columns: 1fr;
   }
 }
+
+.portal-error-state {
+  max-width: 520px;
+  margin: 4rem auto;
+  padding: 2rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #111827;
+}
+
+.portal-merchant-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: #4b5563;
+}
+
+.portal-merchant-picker select {
+  padding: 0.45rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #111827;
+}
+
+.portal-merchant-single,
+.portal-operator-email {
+  font-size: 0.82rem;
+  color: #4b5563;
+  overflow-wrap: anywhere;
+}

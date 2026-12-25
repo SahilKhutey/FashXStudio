@@ -21,14 +21,15 @@ dependencies = [
   "httpx==0.28.1",
   "celery[redis]>=5.4,<6",
   "gunicorn>=22,<24",
+  "dnspython>=2.9.2",
   "jsonschema>=4.20.0",
 ]
 
 [project.optional-dependencies]
 dev = [
   "httpx==0.28.1",
-  "pytest==8.4.2",
-  "pytest-asyncio==1.2.0",
+  "pytest==9.0.3",
+  "pytest-asyncio==1.5.0",
   "ruff==0.13.0",
   "mypy==1.18.2",
   "types-PyYAML>=6.0.12",
@@ -47,8 +48,8 @@ ml = [
 [dependency-groups]
 dev = [
   "httpx==0.28.1",
-  "pytest==8.4.2",
-  "pytest-asyncio==1.2.0",
+  "pytest==9.0.3",
+  "pytest-asyncio==1.5.0",
   "ruff==0.13.0",
   "mypy==1.18.2",
   "types-PyYAML>=6.0.12",

@@ -8,9 +8,14 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from database.models.catalog import CatalogSource
+from database.models.catalog import CatalogSource, Merchant
+from database.models.merchant_dashboard import (
+    DashboardMembershipStatus,
+    MerchantMembership,
+)
 from fashx.core.database import get_db_session
 from fashx.core.dependencies import get_storage
+from fashx.security.deps import Principal, get_principal, parse_principal_uuid
 
 from .dependencies import MerchantContext
 from .export_service import MerchantExportService
@@ -24,6 +29,7 @@ from .schemas import (
     ExportStatusResponse,
     ImageStatusSummary,
     IngestionSummary,
+    MerchantMembershipSummary,
     SupportTicketCreate,
     SupportTicketResponse,
     UsageCostSummary,
@@ -32,6 +38,33 @@ from .schemas import (
 from .support_service import MerchantSupportService
 
 router = APIRouter(prefix="/merchant/dashboard", tags=["Merchant Dashboard"])
+
+
+@router.get("/memberships", response_model=list[MerchantMembershipSummary])
+async def list_merchant_memberships(
+    principal: Principal = Depends(get_principal),
+    db: AsyncSession = Depends(get_db_session),
+) -> list[MerchantMembershipSummary]:
+    user_id = parse_principal_uuid(principal)
+    rows = (
+        await db.execute(
+            select(MerchantMembership, Merchant)
+            .join(Merchant, Merchant.id == MerchantMembership.merchant_id)
+            .where(
+                MerchantMembership.user_id == user_id,
+                MerchantMembership.status == DashboardMembershipStatus.ACTIVE.value,
+            )
+            .order_by(Merchant.name.asc(), Merchant.id.asc())
+        )
+    ).all()
+    return [
+        MerchantMembershipSummary(
+            merchant_id=membership.merchant_id,
+            merchant_name=merchant.display_name or merchant.name,
+            role=membership.role,
+        )
+        for membership, merchant in rows
+    ]
 
 
 @router.get("/overview", response_model=DashboardOverview)
