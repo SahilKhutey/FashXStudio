@@ -19,8 +19,8 @@
         "fashx.workers.app:app",
         "worker",
         "--loglevel=INFO",
-        "--queues=ingest",
-        "--concurrency=1"
+        "--queues=ingest,maintenance",
+        "--concurrency=2"
       ],
       "environment": [
         {"name": "ENV", "value": "staging"},
