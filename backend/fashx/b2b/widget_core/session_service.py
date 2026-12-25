@@ -116,6 +116,7 @@ class WidgetSessionService:
         )
         if now >= exp:
             session.status = WidgetSessionStatus.EXPIRED.value
+            await self.db.flush()
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="WIDGET_SESSION_EXPIRED",

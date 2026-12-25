@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -21,6 +22,8 @@ from .schemas import (
     UploadStatusResponse,
 )
 from .validation import ALLOWED_FORMATS, MAX_FILE_BYTES, MIN_FILE_BYTES, validate_image
+
+logger = logging.getLogger(__name__)
 
 
 class MediaUploadService:
@@ -184,8 +187,13 @@ class MediaUploadService:
             # Try to delete invalid quarantine object
             try:
                 self.storage.delete(upload.quarantine_key)
-            except Exception:
-                pass
+            except Exception as del_exc:
+                logger.warning(
+                    "Failed to delete rejected quarantine object %s: %s",
+                    upload.quarantine_key,
+                    del_exc,
+                    exc_info=True,
+                )
             raise
 
         # Store validated image at final private key
@@ -196,7 +204,7 @@ class MediaUploadService:
             content_type=validated.output_content_type,
         )
 
-        # Persist UserMedia
+        # Persist UserMedia and mark upload AVAILABLE; clean up final object if DB persistence fails
         user_media = UserMedia(
             id=upload.image_id,
             user_id=user_id,
@@ -213,16 +221,31 @@ class MediaUploadService:
             created_at=now,
             updated_at=now,
         )
-        await self.repo.create_user_media(user_media)
-
-        # Mark upload AVAILABLE
-        await self.repo.update_upload_status(upload.id, "AVAILABLE", completed_at=now)
+        try:
+            await self.repo.create_user_media(user_media)
+            await self.repo.update_upload_status(upload.id, "AVAILABLE", completed_at=now)
+        except Exception:
+            try:
+                self.storage.delete(upload.final_key)
+            except Exception as cleanup_exc:
+                logger.warning(
+                    "Failed to clean up orphaned final object %s after DB error: %s",
+                    upload.final_key,
+                    cleanup_exc,
+                    exc_info=True,
+                )
+            raise
 
         # Delete quarantine object safely
         try:
             self.storage.delete(upload.quarantine_key)
-        except Exception:
-            pass
+        except Exception as del_exc:
+            logger.warning(
+                "Failed to delete processed quarantine object %s: %s",
+                upload.quarantine_key,
+                del_exc,
+                exc_info=True,
+            )
 
         emit_metric("MediaValidationSucceeded", 1.0, "Count", service="media", environment=self.settings.env)
 
@@ -290,14 +313,25 @@ class MediaUploadService:
         await self.repo.mark_media_deletion_pending(image_id, user_id)
 
         # Delete object from storage
+        deleted_now = False
         try:
             self.storage.delete(media.storage_key)
             await self.repo.mark_media_deleted(image_id)
-        except Exception:
+            deleted_now = True
+        except Exception as exc:
             # Leave in DELETION_PENDING for background retry
-            pass
+            logger.warning(
+                "Deferred media deletion for %s (key=%s): %s",
+                image_id,
+                media.storage_key,
+                exc,
+                exc_info=True,
+            )
 
-        emit_metric("MediaDeletionCompleted", 1.0, "Count", service="media", environment=self.settings.env)
+        if deleted_now:
+            emit_metric("MediaDeletionCompleted", 1.0, "Count", service="media", environment=self.settings.env)
+        else:
+            emit_metric("MediaDeletionDeferred", 1.0, "Count", service="media", environment=self.settings.env)
 
         return MediaDeletionResponse(
             image_id=image_id,

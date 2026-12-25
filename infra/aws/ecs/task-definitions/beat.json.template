@@ -4,8 +4,8 @@
   "requiresCompatibilities": ["FARGATE"],
   "cpu": "512",
   "memory": "1024",
-  "executionRoleArn": "arn:aws:iam::${ACCOUNT_ID}:role/fashx-${ENV}-beat-execution",
-  "taskRoleArn": "arn:aws:iam::${ACCOUNT_ID}:role/fashx-${ENV}-app-task",
+  "executionRoleArn": "arn:aws:iam::${ACCOUNT_ID}:role/fashx-${ENV}-ecs-execution-role",
+  "taskRoleArn": "arn:aws:iam::${ACCOUNT_ID}:role/fashx-${ENV}-ecs-task-role",
   "containerDefinitions": [
     {
       "name": "beat",
@@ -16,7 +16,8 @@
         "-A",
         "fashx.workers.app:app",
         "beat",
-        "--loglevel=INFO"
+        "--loglevel=INFO",
+        "--schedule=/tmp/celerybeat-schedule"
       ],
       "environment": [
         {"name": "ENV", "value": "${ENV}"},

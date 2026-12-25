@@ -158,6 +158,11 @@ class FashnApiAdapter:
         """Probe provider API connectivity and account balance."""
         return check_fashn_health(self._http, model=self._model)
 
+    def close(self) -> None:
+        """Close underlying synchronous HTTP clients."""
+        self._http.close()
+        self._dl.close()
+
     # ---- error mapping convenience -------------------------------------
     def _from_http(self, status: int, body: str) -> TryOnError:
         return map_fashn_http_error(
@@ -170,8 +175,9 @@ class FashnApiAdapter:
 
     # ---- two-phase API -------------------------------------------------
     def submit(self, req: TryOnRequest) -> str:
-        # 1. Enforce submission rate limits
+        # 1. Enforce submission rate limits and active prediction cap BEFORE spending API credits
         self._concurrency.acquire_submission_slot()
+        self._concurrency.acquire_prediction_slot()
 
         # 2. Build payload
         payload = build_fashn_run_payload(
@@ -194,6 +200,7 @@ class FashnApiAdapter:
         try:
             r = self._http.post("/run", json=payload)
         except httpx.TransportError as e:
+            self._concurrency.release_prediction_slot()
             log_provider_event(
                 "tryon.provider.submit.error",
                 {"error": type(e).__name__, "environment": self._env},
@@ -205,13 +212,28 @@ class FashnApiAdapter:
                 retryable=True,
                 detail=type(e).__name__,
             ) from e
+        except Exception:
+            self._concurrency.release_prediction_slot()
+            raise
 
         if r.status_code >= 400:
+            self._concurrency.release_prediction_slot()
             raise self._from_http(r.status_code, r.text)
 
-        data = r.json()
-        if data.get("error") or not data.get("id"):
-            err_msg = str(data.get("error"))[:200]
+        try:
+            data = r.json()
+        except ValueError as e:
+            self._concurrency.release_prediction_slot()
+            raise TryOnError(
+                "provider_invalid_response",
+                "Try-on is temporarily busy. Please try again shortly.",
+                retryable=True,
+                detail="non-json submit response",
+            ) from e
+
+        if not isinstance(data, dict) or data.get("error") or not data.get("id"):
+            self._concurrency.release_prediction_slot()
+            err_msg = str(data.get("error") if isinstance(data, dict) else data)[:200]
             log_provider_event(
                 "tryon.provider.submit.rejected",
                 {"error": err_msg, "environment": self._env},
@@ -225,13 +247,6 @@ class FashnApiAdapter:
             )
 
         job_id = str(data["id"])
-
-        # 4. Acquire active prediction concurrency slot
-        try:
-            self._concurrency.acquire_prediction_slot()
-        except TryOnError:
-            # Concurrency limit reached; caller will retry
-            log.warning("FASHN active concurrency cap reached after job submission: %s", job_id)
 
         log_provider_event(
             "tryon.provider.submit.accepted",
@@ -322,7 +337,15 @@ class FashnApiAdapter:
                 if r.status_code >= 400:
                     raise self._from_http(r.status_code, r.text)
 
-                data = r.json()
+                try:
+                    data = r.json()
+                except ValueError as e:
+                    raise TryOnError(
+                        "provider_invalid_response",
+                        "Try-on is temporarily busy. Please try again shortly.",
+                        retryable=True,
+                        detail="non-json status response",
+                    ) from e
                 status_result = parse_fashn_status_response(data, headers=dict(r.headers))
 
                 # Handle successful completion
@@ -503,13 +526,20 @@ class FashnApiAdapter:
 
     def _download(self, url: str) -> bytes:
         u = urlparse(url)
-        # SSRF guard: verify https scheme and domain ending with .fashn.ai
-        if u.scheme != "https" or not (u.hostname or "").endswith(".fashn.ai"):
+        host = (u.hostname or "").lower().rstrip(".")
+        # SSRF guard: verify https scheme, no credentials/custom port, and domain ending with .fashn.ai
+        if (
+            u.scheme.lower() != "https"
+            or u.username
+            or u.password
+            or u.port not in (None, 443)
+            or not host.endswith(".fashn.ai")
+        ):
             raise TryOnError(
                 "provider_bad_url",
                 "Try-on failed. We'll retry.",
                 retryable=True,
-                detail=u.hostname or "",
+                detail=host,
             )
 
         try:

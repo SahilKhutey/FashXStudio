@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import logging
 import warnings
 from dataclasses import dataclass
 from typing import Final
@@ -15,6 +16,8 @@ from PIL import (
 from PIL.Image import DecompressionBombError
 
 from .errors import ImageValidationError
+
+logger = logging.getLogger(__name__)
 
 # Ensure Pillow never loads truncated images silently
 ImageFile.LOAD_TRUNCATED_IMAGES = False
@@ -144,9 +147,8 @@ def validate_image(
                 oriented_img = ImageOps.exif_transpose(img)
                 if oriented_img is not None:
                     img = oriented_img
-            except Exception:
-                # If exif transpose fails, proceed with original raster
-                pass
+            except Exception as exc:
+                logger.warning("Failed to apply EXIF orientation normalization during media validation: %s", exc)
 
             # Convert color mode safely (strip alpha unless required, or normalize RGBA)
             if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):

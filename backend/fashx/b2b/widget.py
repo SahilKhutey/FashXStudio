@@ -214,11 +214,21 @@ async def create_widget_session(
     client_ip = request.client.host if request.client else "127.0.0.1"
     ip_hash = hashlib.sha256(client_ip.encode("utf-8")).hexdigest()[:16]
 
+    merchant_offer_id: UUID | None = None
+    if payload.offer_id:
+        try:
+            merchant_offer_id = UUID(payload.offer_id)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="INVALID_OFFER_ID",
+            ) from exc
+
     session, raw_token = await WidgetSessionService(db).create_session(
         tenant_id=tenant.id,
         widget_config_id=cfg.id,
         merchant_product_id=product.id,
-        merchant_offer_id=UUID(payload.offer_id) if payload.offer_id else None,
+        merchant_offer_id=merchant_offer_id,
         external_product_id=product.external_product_id,
         shopper_ip_hash=ip_hash,
         origin_domain=normalized_origin,

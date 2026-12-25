@@ -15,6 +15,7 @@ import {
   useJob,
   useTryOnFeedback,
   useRetryTryOn,
+  useCancelTryOn,
 } from "../../src/features/tryon/useTryOn";
 import { useSaveToWardrobe } from "../../src/features/wardrobe/hooks";
 import { Chip } from "../../src/components/Chip";
@@ -57,6 +58,7 @@ export default function TryOnJobScreen() {
   const { mutate: submitFeedback, isPending: isSubmittingFeedback } = useTryOnFeedback();
   const { mutate: saveToWardrobe, isPending: isSavingWardrobe } = useSaveToWardrobe();
   const { mutateAsync: retryTryOn, isPending: isRetrying } = useRetryTryOn();
+  const { mutateAsync: cancelTryOn, isPending: isCancelling } = useCancelTryOn();
 
   const [showingBefore, setShowingBefore] = useState(false);
   const [selectedRating, setSelectedRating] = useState<number | null>(null);
@@ -64,12 +66,26 @@ export default function TryOnJobScreen() {
   const [feedbackSent, setFeedbackSent] = useState(false);
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [imageLoadFailed, setImageLoadFailed] = useState(false);
   const [retryError, setRetryError] = useState<string | null>(null);
+  const [cancelError, setCancelError] = useState<string | null>(null);
 
   useEffect(() => {
     setImageLoadFailed(false);
   }, [job?.result_url]);
+
+  useEffect(() => {
+    setShowingBefore(false);
+    setSelectedRating(null);
+    setSelectedIssueTags([]);
+    setFeedbackSent(false);
+    setFeedbackError(null);
+    setSavedSuccess(false);
+    setSaveError(null);
+    setCancelError(null);
+    setRetryError(null);
+  }, [jobId]);
 
   const handleSelectRating = (rating: number) => {
     if (feedbackSent) return;
@@ -107,7 +123,8 @@ export default function TryOnJobScreen() {
   };
 
   const handleSaveLook = () => {
-    if (!job || job.status !== "completed" || !job.garment_id) return;
+    if (!job || job.status !== "completed" || !job.garment_id || isSavingWardrobe) return;
+    setSaveError(null);
 
     saveToWardrobe(
       {
@@ -116,6 +133,13 @@ export default function TryOnJobScreen() {
       },
       {
         onSuccess: () => setSavedSuccess(true),
+        onError: (err: unknown) => {
+          setSaveError(
+            err instanceof Error
+              ? err.message
+              : "Unable to save this look to your closet. Please try again."
+          );
+        },
       }
     );
   };
@@ -136,6 +160,20 @@ export default function TryOnJobScreen() {
           ? err.message
           : "Unable to retry virtual try-on. Please try again.";
       setRetryError(message);
+    }
+  };
+
+  const handleCancel = async () => {
+    if (!jobId || isCancelling) return;
+    setCancelError(null);
+    try {
+      await cancelTryOn(jobId);
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Unable to cancel try-on job. Please try again.";
+      setCancelError(message);
     }
   };
 
@@ -195,14 +233,39 @@ export default function TryOnJobScreen() {
           <Text style={styles.progressSubtitle}>
             Pipeline phase: {job.status}
           </Text>
+          {cancelError && <Text style={styles.errorText}>{cancelError}</Text>}
+          <TouchableOpacity
+            style={[
+              styles.cancelActionButton,
+              isCancelling && styles.submitFeedbackDisabled,
+            ]}
+            onPress={() => {
+              void handleCancel();
+            }}
+            disabled={isCancelling}
+            accessibilityRole="button"
+            accessibilityLabel="Cancel try-on"
+          >
+            {isCancelling ? (
+              <ActivityIndicator color="#111827" />
+            ) : (
+              <Text style={styles.cancelActionButtonText}>
+                {t("common.cancel")} try-on
+              </Text>
+            )}
+          </TouchableOpacity>
         </View>
       )}
 
-      {/* Failed state */}
+      {/* Failed / cancelled state */}
       {isFailed && (
         <View style={styles.failedContainer}>
           <Text style={styles.failedIcon}>⚠️</Text>
-          <Text style={styles.failedTitle}>{t("tryon.statusFailed")}</Text>
+          <Text style={styles.failedTitle}>
+            {job.status === "cancelled"
+              ? "Try-on cancelled"
+              : t("tryon.statusFailed")}
+          </Text>
           {job.failure_reason && (
             <Text style={styles.failedReason}>Reason: {job.failure_reason}</Text>
           )}
@@ -222,7 +285,13 @@ export default function TryOnJobScreen() {
           )}
           <TouchableOpacity
             style={styles.backButton}
-            onPress={() => router.back()}
+            onPress={() => {
+              if (router.canGoBack()) {
+                router.back();
+              } else {
+                router.replace("/(tabs)/looks");
+              }
+            }}
           >
             <Text style={styles.backButtonText}>{t("common.back")}</Text>
           </TouchableOpacity>
@@ -327,17 +396,41 @@ export default function TryOnJobScreen() {
             )}
           </View>
 
-          {/* Save Look Button */}
+          {/* Save Look & Shop Actions */}
           <View style={styles.saveSection}>
+            {saveError ? (
+              <View style={styles.saveErrorBox} accessibilityRole="alert">
+                <Text style={styles.saveErrorText}>{saveError}</Text>
+                <TouchableOpacity
+                  onPress={() => setSaveError(null)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Dismiss save look error"
+                >
+                  <Text style={styles.saveErrorDismiss}>Dismiss</Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
             <TouchableOpacity
               style={[styles.saveLookButton, savedSuccess ? styles.savedButton : null]}
               onPress={handleSaveLook}
               disabled={isSavingWardrobe || savedSuccess}
+              accessibilityRole="button"
+              accessibilityLabel="Save look to closet"
             >
               <Text style={styles.saveLookButtonText}>
                 {savedSuccess ? `✓ ${t("tryon.savedLook")}` : `👗 ${t("tryon.saveLook")}`}
               </Text>
             </TouchableOpacity>
+            {job.garment_id ? (
+              <TouchableOpacity
+                style={styles.shopGarmentButton}
+                onPress={() => router.push(`/garment/${job.garment_id}`)}
+                accessibilityRole="button"
+                accessibilityLabel="View garment and shop"
+              >
+                <Text style={styles.shopGarmentButtonText}>View Garment &amp; Shop</Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
 
           {/* Visual Realism Rating 1-5 */}
@@ -474,6 +567,21 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: "#6B7280",
     textTransform: "capitalize",
+    marginBottom: 16,
+  },
+  cancelActionButton: {
+    marginTop: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#D1D5DB",
+    backgroundColor: "#FFFFFF",
+  },
+  cancelActionButtonText: {
+    color: "#111827",
+    fontSize: 14,
+    fontWeight: "600",
   },
   failedContainer: {
     flex: 1,
@@ -596,6 +704,42 @@ const styles = StyleSheet.create({
   },
   saveSection: {
     marginBottom: 20,
+    gap: 10,
+  },
+  saveErrorBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#FEF2F2",
+    borderColor: "#FECACA",
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 8,
+  },
+  saveErrorText: {
+    flex: 1,
+    color: "#B91C1C",
+    fontSize: 13,
+  },
+  saveErrorDismiss: {
+    color: "#7F1D1D",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  shopGarmentButton: {
+    backgroundColor: "#FFFFFF",
+    borderColor: "#111827",
+    borderWidth: 1,
+    paddingVertical: 13,
+    borderRadius: 10,
+    alignItems: "center",
+  },
+  shopGarmentButtonText: {
+    color: "#111827",
+    fontSize: 15,
+    fontWeight: "700",
   },
   saveLookButton: {
     backgroundColor: "#4F46E5",

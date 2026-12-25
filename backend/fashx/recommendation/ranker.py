@@ -59,9 +59,10 @@ class PersonalizedRanker:
         Formula:
             MMR = argmax_{d in R \ S} [ lambda * Rel(d) - (1 - lambda) * max_{s in S} Redundancy(d, s) ]
         """
-        if not scored_items:
+        if not scored_items or top_k <= 0:
             return []
 
+        diversity_lambda = max(0.0, min(1.0, float(diversity_lambda)))
         remaining = list(scored_items)
         selected: list[ScoredItem] = []
 

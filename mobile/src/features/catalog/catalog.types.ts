@@ -37,6 +37,7 @@ export type ProductSearchItem = {
   matched_attributes: string[];
   primary_image_url: string | null;
   similarity_score?: number | null;
+  tryon_supported?: boolean;
 };
 
 export type ProductSearchResponse = {

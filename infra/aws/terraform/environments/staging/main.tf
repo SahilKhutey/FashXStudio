@@ -45,6 +45,7 @@ module "ecs" {
   public_subnet_ids      = module.networking.public_subnet_ids
   private_app_subnet_ids = module.networking.private_app_subnet_ids
   s3_bucket_arn          = module.s3.bucket_arn
+  certificate_arn        = var.certificate_arn
 }
 
 module "rds" {
@@ -72,7 +73,7 @@ module "elasticache" {
 module "secrets" {
   source       = "../../modules/secrets"
   environment  = var.environment
-  database_url = "postgresql+asyncpg://fashx_app:${module.rds.db_master_password}@${module.rds.db_endpoint}/${module.rds.db_name}"
+  database_url = "postgresql+asyncpg://fashx_app:${urlencode(module.rds.db_master_password)}@${module.rds.db_endpoint}/${module.rds.db_name}"
   redis_url    = "rediss://:${module.elasticache.auth_token}@${module.elasticache.primary_endpoint_address}:${module.elasticache.port}/0"
 }
 

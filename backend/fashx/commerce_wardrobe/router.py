@@ -35,7 +35,7 @@ from fashx.core.database import get_session_factory
 from fashx.core.dependencies import get_storage
 from fashx.core.settings import get_settings
 from fashx.profile.repositories.profile_repository import ProfileUnitOfWork
-from fashx.security.deps import Principal, get_principal
+from fashx.security.deps import Principal, get_principal, parse_principal_uuid
 from fashx.security.errors import forbidden
 from fashx.tryon.repositories.tryon_repository import TryOnUnitOfWork
 from schemas.common.enums import FitVerdict, VisualAccuracy
@@ -160,7 +160,7 @@ async def save_to_wardrobe(
     storage: Any = Depends(get_storage),
 ) -> SaveWardrobeResponse:
     """Save a garment to virtual closet with immutable snapshot metadata (Rule I11)."""
-    effective_user_id = UUID(principal.user_id)
+    effective_user_id = parse_principal_uuid(principal)
     if request.user_id is not None and request.user_id != effective_user_id:
         raise forbidden("Forbidden: user_id mismatch")
 
@@ -201,7 +201,7 @@ async def list_my_wardrobe(
     storage: Any = Depends(get_storage),
 ) -> list[WardrobeItemView]:
     """Retrieve saved items in current user's virtual closet with signed image URLs."""
-    user_id = UUID(principal.user_id)
+    user_id = parse_principal_uuid(principal)
     uc = ListWardrobeUseCase(wardrobe_uow, storage=storage)
     return await uc.execute(user_id, limit=limit, offset=offset)
 
@@ -231,7 +231,7 @@ async def remove_from_wardrobe(
     wardrobe_uow: CommerceWardrobeUnitOfWork = Depends(get_commerce_uow),
 ) -> None:
     """Remove item from virtual closet."""
-    caller_user_id = UUID(principal.user_id)
+    caller_user_id = parse_principal_uuid(principal)
     if user_id is not None and user_id != caller_user_id:
         raise forbidden("Forbidden: user_id mismatch")
 
@@ -247,7 +247,7 @@ async def remove_from_user_wardrobe(
     wardrobe_uow: CommerceWardrobeUnitOfWork = Depends(get_commerce_uow),
 ) -> None:
     """Remove item from virtual closet (legacy route)."""
-    caller_user_id = UUID(principal.user_id)
+    caller_user_id = parse_principal_uuid(principal)
     if user_id != caller_user_id:
         raise forbidden("Forbidden: user_id mismatch")
 
@@ -271,7 +271,7 @@ async def create_buy_click(
     catalog_uow: CatalogUnitOfWork = Depends(get_catalog_uow),
 ) -> BuyClickResponse:
     """Generate affiliate-tracked outbound redirect URL (Rule I12)."""
-    effective_user_id = UUID(principal.user_id)
+    effective_user_id = parse_principal_uuid(principal)
     if request.user_id is not None and request.user_id != effective_user_id:
         raise forbidden("Forbidden: user_id mismatch")
 
@@ -373,7 +373,7 @@ async def submit_tryon_feedback(
     uow: CommerceWardrobeUnitOfWork = Depends(get_commerce_uow),
 ) -> TryOnFeedbackResponse:
     """Record user try-on visual realism and purchase confidence (Rule I14)."""
-    effective_user_id = UUID(principal.user_id)
+    effective_user_id = parse_principal_uuid(principal)
     if request.user_id is not None and request.user_id != effective_user_id:
         raise forbidden("Forbidden: user_id mismatch")
 

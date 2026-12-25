@@ -31,14 +31,23 @@ const TRYON_ERROR_MESSAGES: Record<string, string> = {
     "This virtual try-on result has expired.",
   SUBMISSION_UNKNOWN:
     "We're checking the status of your request. Please wait before retrying.",
+  upload_timeout: "Upload timed out. Please check your connection and try again.",
+  upload_aborted: "Upload was cancelled. Please try again.",
+  network_error: "Unable to connect to the server. Please check your internet connection.",
+  upload_rate_limited: "Too many photo uploads in a short time. Please try again later.",
+  concurrent_uploads_exceeded: "Several uploads are still in progress. Please wait a moment.",
+  media_storage_quota_exceeded: "Photo storage limit reached. Delete old photos in Settings to continue.",
 };
 
-export function mapTryOnErrorCode(code?: string | null): string {
-  if (!code) {
-    return "Try-on could not be completed. Please try again.";
+export function mapTryOnErrorCode(
+  code?: string | null,
+  fallbackMessage?: string | null,
+): string {
+  if (code && TRYON_ERROR_MESSAGES[code]) {
+    return TRYON_ERROR_MESSAGES[code];
   }
-  return (
-    TRYON_ERROR_MESSAGES[code] ??
-    "Try-on could not be completed. Please try again."
-  );
+  if (fallbackMessage && fallbackMessage.trim()) {
+    return fallbackMessage;
+  }
+  return "Try-on could not be completed. Please try again.";
 }

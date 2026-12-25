@@ -10,7 +10,7 @@ export default function RegisterRoute() {
       onVerificationRequired={(email) => {
         router.push({
           pathname: "/(auth)/verify",
-          params: { email },
+          params: { email, mode: "signup" },
         });
       }}
       onAuthenticated={() => {

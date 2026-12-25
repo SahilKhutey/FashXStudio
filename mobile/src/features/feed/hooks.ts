@@ -35,6 +35,7 @@ export interface PendingSignal {
 export function useSignal() {
   const queryClient = useQueryClient();
   const [pendingSignal, setPendingSignal] = useState<PendingSignal | null>(null);
+  const [signalError, setSignalError] = useState<string | null>(null);
   const pendingRef = useRef<PendingSignal | null>(null);
 
   const mutation = useMutation({
@@ -48,20 +49,34 @@ export function useSignal() {
       });
     },
     onSuccess: () => {
+      setSignalError(null);
       // Invalidate feed when hide or not_interested was recorded
       queryClient.invalidateQueries({ queryKey: ["feed"] });
     },
+    onError: (err: unknown) => {
+      setSignalError(
+        err instanceof Error
+          ? err.message
+          : "Unable to save your preference. Please try again."
+      );
+    },
   });
+
+  const clearSignalError = useCallback(() => {
+    setSignalError(null);
+  }, []);
+
+  const { mutate: mutateSignal } = mutation;
 
   const flushPending = useCallback(() => {
     if (pendingRef.current) {
       const { garmentId, action, timerId } = pendingRef.current;
       clearTimeout(timerId);
-      mutation.mutate({ garmentId, action });
+      mutateSignal({ garmentId, action });
       pendingRef.current = null;
       setPendingSignal(null);
     }
-  }, [mutation]);
+  }, [mutateSignal]);
 
   const sendSignal = useCallback(
     (garmentId: string, action: SignalAction, undoDelayMs = 5000) => {
@@ -71,13 +86,13 @@ export function useSignal() {
       }
 
       if (undoDelayMs <= 0) {
-        mutation.mutate({ garmentId, action });
+        mutateSignal({ garmentId, action });
         return;
       }
 
       const timerId = setTimeout(() => {
         if (pendingRef.current && pendingRef.current.garmentId === garmentId) {
-          mutation.mutate({ garmentId, action });
+          mutateSignal({ garmentId, action });
           pendingRef.current = null;
           setPendingSignal(null);
         }
@@ -87,7 +102,7 @@ export function useSignal() {
       pendingRef.current = pending;
       setPendingSignal(pending);
     },
-    [flushPending, mutation]
+    [flushPending, mutateSignal]
   );
 
   const undoSignal = useCallback(() => {
@@ -115,6 +130,8 @@ export function useSignal() {
     sendSignal,
     undoSignal,
     pendingSignal,
+    signalError,
+    clearSignalError,
     isPending: mutation.isPending,
   };
 }

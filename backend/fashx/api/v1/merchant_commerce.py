@@ -197,6 +197,9 @@ async def start_shopify_sync(
     db.add(checkpoint)
     await db.commit()
     await db.refresh(checkpoint)
+    from fashx.catalog.acquisition.automation_service import enqueue_shopify_checkpoint_sync
+
+    enqueue_shopify_checkpoint_sync(checkpoint.id)
     return SyncCheckpointResponse.model_validate(checkpoint)
 
 

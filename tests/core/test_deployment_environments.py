@@ -150,3 +150,65 @@ def test_env_and_app_env_consistency_enforced() -> None:
 
     with pytest.raises(ValidationError, match="requires APP_ENV="):
         Settings(_env_file=None, env="prod", app_env="staging")
+
+
+def test_ecs_task_definitions_validate_against_settings_and_terraform(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import json
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    task_dir = root / "infra" / "aws" / "ecs" / "task-definitions"
+    ecs_tf = (root / "infra" / "aws" / "terraform" / "modules" / "ecs" / "main.tf").read_text(
+        encoding="utf-8"
+    )
+    secrets_tf = (root / "infra" / "aws" / "terraform" / "modules" / "secrets" / "main.tf").read_text(
+        encoding="utf-8"
+    )
+
+    assert 'name = "fashx-${var.environment}-ecs-execution-role"' in ecs_tf
+    assert 'name = "fashx-${var.environment}-ecs-task-role"' in ecs_tf
+    assert "secretsmanager:GetSecretValue" in ecs_tf
+
+    dummy_secrets = {
+        "DATABASE_URL": "postgresql+asyncpg://u:p@rds.internal:5432/fashx",
+        "REDIS_URL": "rediss://:tok@redis.internal:6379/0",
+        "AUTH_JWKS_URL": "https://example.supabase.co/auth/v1/.well-known/jwks.json",
+        "AUTH_ISSUER": "https://example.supabase.co/auth/v1",
+        "FASHN_API_KEY": "test-fashn-key",
+    }
+
+    for env_suffix, tf_env in (("staging", "staging"), ("production", "prod")):
+        for svc in ("api", "tryon", "ingest", "beat", "migration"):
+            path = task_dir / f"{svc}-{env_suffix}.json"
+            data = json.loads(path.read_text(encoding="utf-8").replace("${ACCOUNT_ID}", "123456789012"))
+            assert data["executionRoleArn"].endswith(f":role/fashx-{tf_env}-ecs-execution-role"), path.name
+            assert data["taskRoleArn"].endswith(f":role/fashx-{tf_env}-ecs-task-role"), path.name
+
+            container = data["containerDefinitions"][0]
+            env_map = {item["name"]: item["value"] for item in container["environment"]}
+            for secret in container.get("secrets", []):
+                sec_name = secret["name"]
+                sec_arn = secret["valueFrom"]
+                assert sec_name in dummy_secrets, f"Unexpected secret {sec_name} in {path.name}"
+                sec_path = sec_arn.split(":secret:")[-1].replace(f"fashx/{tf_env}/", "")
+                assert (
+                    f'"fashx/${{var.environment}}/{sec_path}"' in secrets_tf
+                ), f"Secret {sec_arn} missing from Terraform module"
+                env_map[sec_name] = dummy_secrets[sec_name]
+
+            if "REDIS_URL" not in env_map:
+                env_map["REDIS_URL"] = dummy_secrets["REDIS_URL"]
+
+            for key in set(env_map) | set(dummy_secrets):
+                monkeypatch.delenv(key, raising=False)
+            for key, value in env_map.items():
+                monkeypatch.setenv(key, value)
+
+            parsed = Settings(_env_file=None)
+            if env_suffix == "production":
+                assert parsed.app_env == "production"
+                assert parsed.tryon_provider != "mock"
+            else:
+                assert parsed.app_env == "staging"

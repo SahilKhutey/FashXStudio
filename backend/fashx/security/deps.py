@@ -1,6 +1,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
+from uuid import UUID
 
 from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,10 +19,19 @@ class Principal:
     user_id: str
     subject: str
     roles: frozenset[str]
+    issuer: str | None = None
 
     @property
     def is_admin(self) -> bool:
         return "admin" in self.roles
+
+
+def parse_principal_uuid(principal: Principal) -> UUID:
+    """Parse an authenticated principal's user_id as a UUID or fail closed with 401."""
+    try:
+        return UUID(principal.user_id)
+    except (ValueError, TypeError, AttributeError):
+        raise unauthorized("Authenticated identity has an invalid user ID")
 
 
 @lru_cache(maxsize=1)
@@ -95,6 +105,7 @@ async def get_principal(
         user_id=identity.user_id,
         subject=claims.subject,
         roles=frozenset([identity.role]),
+        issuer=claims.issuer,
     )
 
 
@@ -131,6 +142,7 @@ async def get_optional_principal(
             user_id=identity.user_id,
             subject=claims.subject,
             roles=frozenset([identity.role]),
+            issuer=claims.issuer,
         )
     except Exception:
         return None

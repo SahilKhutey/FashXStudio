@@ -153,10 +153,14 @@ class AccountService:
         )
 
     async def disable_account(
-        self, user_id: UUID, subject: str, req: AccountDisableRequest
+        self,
+        user_id: UUID,
+        subject: str,
+        req: AccountDisableRequest,
+        provider: str = "cognito",
     ) -> AccountDisableResponse:
         user = await self._repo.resolve_user(
-            user_id=user_id, provider="cognito", provider_subject=subject
+            user_id=user_id, provider=provider, provider_subject=subject
         )
         if user is None:
             raise not_found("User not found")
@@ -167,7 +171,7 @@ class AccountService:
             status=AccountStatus.DISABLED.value,
             disabled_at=now,
         )
-        await self._repo.revoke_all_sessions(user_id=user.id, subject=subject)
+        await self._repo.revoke_all_sessions(user_id=user.id, subject=subject, provider=provider)
 
         return AccountDisableResponse(
             user_id=str(user.id),
@@ -181,9 +185,10 @@ class AccountService:
         subject: str,
         uow: Any | None = None,
         storage: Any | None = None,
+        provider: str = "cognito",
     ) -> AccountDeletionResponse:
         user = await self._repo.resolve_user(
-            user_id=user_id, provider="cognito", provider_subject=subject
+            user_id=user_id, provider=provider, provider_subject=subject
         )
         if user is None:
             raise not_found("User not found")
@@ -191,7 +196,7 @@ class AccountService:
         if user.status == AccountStatus.DELETED.value:
             raise forbidden("Account has already been permanently deleted")
 
-        await self._repo.revoke_all_sessions(user_id=user.id, subject=subject)
+        await self._repo.revoke_all_sessions(user_id=user.id, subject=subject, provider=provider)
         job = await self._repo.create_deletion_job(user_id=user.id)
 
         if uow is not None:
@@ -236,14 +241,14 @@ class AccountService:
         )
 
     async def revoke_all_sessions(
-        self, user_id: UUID, subject: str
+        self, user_id: UUID, subject: str, provider: str = "cognito"
     ) -> SessionRevokeAllResponse:
         user = await self._repo.resolve_user(
-            user_id=user_id, provider="cognito", provider_subject=subject
+            user_id=user_id, provider=provider, provider_subject=subject
         )
         target_uid = user.id if user else user_id
         count = await self._repo.revoke_all_sessions(
-            user_id=target_uid, subject=subject
+            user_id=target_uid, subject=subject, provider=provider
         )
         return SessionRevokeAllResponse(
             user_id=str(target_uid),

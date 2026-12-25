@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import logging
 import warnings
 from dataclasses import dataclass
 from io import BytesIO
 
 from PIL import Image, ImageOps, UnidentifiedImageError
+
+logger = logging.getLogger(__name__)
 
 
 class PreprocessingError(ValueError):
@@ -53,9 +56,8 @@ def preprocess_image(
     # 1. EXIF orientation correction
     try:
         img = ImageOps.exif_transpose(img) or img
-    except Exception:
-        # Fallback if EXIF data is unparseable
-        pass
+    except Exception as exc:
+        logger.warning("Failed to apply EXIF transpose during embedding preprocessing: %s", exc)
 
     # 2. Dimension bounds check
     w, h = img.size

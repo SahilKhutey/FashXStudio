@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import io
+import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
@@ -14,6 +15,8 @@ from database.models.merchant_dashboard import ExportStatus, MerchantExport
 
 from .reporting_service import MerchantReportingService
 from .schemas import ExportCreateRequest
+
+logger = logging.getLogger(__name__)
 
 EXPORTABLE_METRICS: frozenset[str] = frozenset(
     {
@@ -36,7 +39,10 @@ EXPORTABLE_METRICS: frozenset[str] = frozenset(
 def safe_csv_cell(value: object) -> str:
     """Neutralize spreadsheet formula injection across untrusted text cells."""
     text = "" if value is None else str(value)
-    if text.startswith(("=", "+", "-", "@", "\t", "\r")):
+    stripped = text.lstrip(" \t\r\n")
+    if text.startswith(("=", "+", "-", "@", "\t", "\r", "\n")) or stripped.startswith(
+        ("=", "+", "-", "@")
+    ):
         return "'" + text
     return text
 
@@ -68,6 +74,8 @@ def build_overview_csv(overview: dict[str, Any]) -> str:
         "active_products",
         "ingestion_runs",
         "ingestion_failures",
+        "image_assets_processed",
+        "image_assets_failed",
         "vto_jobs",
         "vto_successful",
         "vto_failed",
@@ -136,7 +144,19 @@ class MerchantExportService:
             completed_at=now,
         )
         self.db.add(record)
-        await self.db.flush()
+        try:
+            await self.db.flush()
+        except Exception:
+            if hasattr(self.storage, "delete"):
+                try:
+                    self.storage.delete(storage_key)
+                except Exception as cleanup_exc:
+                    logger.warning(
+                        "Failed to clean up orphaned export object %s after DB error: %s",
+                        storage_key,
+                        cleanup_exc,
+                    )
+            raise
         return record
 
     async def get_export(self, *, merchant_id: UUID, export_id: UUID) -> MerchantExport:
@@ -177,6 +197,7 @@ class MerchantExportService:
             )
             if now >= exp:
                 record.status = ExportStatus.EXPIRED.value
+                await self.db.flush()
                 raise HTTPException(
                     status_code=status.HTTP_410_GONE,
                     detail="EXPORT_EXPIRED",

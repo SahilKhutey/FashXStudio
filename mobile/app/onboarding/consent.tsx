@@ -5,33 +5,47 @@ import * as WebBrowser from "expo-web-browser";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { api } from "../../src/api/client";
-import { useConfig, useMe } from "../../src/api/hooks";
-import { errorKey } from "../../src/lib/errors";
+import { useConfig, useMe, syncMeState } from "../../src/api/hooks";
+import { useAuthStore } from "../../src/features/auth/authStore";
+import { getErrorMessage } from "../../src/lib/errors";
 
 export default function Consent() {
   const router = useRouter();
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data: cfg } = useConfig();
+  const { data: cfg, isError: isConfigError, refetch: refetchConfig } = useConfig();
   const { data: me } = useMe(true);
   const [terms, setTerms] = useState(false);
   const [photo, setPhoto] = useState(false);
   const [adult, setAdult] = useState(false);
   const [blocked, setBlocked] = useState(false);
+  const [linkError, setLinkError] = useState<string | null>(null);
 
   const grant = useMutation({
-    mutationFn: () =>
-      api(`/profile/${me!.user_id}/consent`, {
+    mutationFn: async () => {
+      const userId = me?.user_id || useAuthStore.getState().me?.user_id;
+      if (!userId) {
+        const err = new Error("User session not found") as Error & { code?: string };
+        err.code = "unauthorized";
+        throw err;
+      }
+      if (!cfg?.consent_version) {
+        const err = new Error("Consent configuration unavailable") as Error & { code?: string };
+        err.code = "network_error";
+        throw err;
+      }
+      return api(`/profile/${userId}/consent`, {
         method: "POST",
         body: JSON.stringify({
-          consent_version: cfg!.consent_version,
+          consent_version: cfg.consent_version,
           accepts_terms: terms,
           accepts_body_photo: photo,
           is_18_or_older: adult,
         }),
-      }),
+      });
+    },
     onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ["me"] });
+      await syncMeState(qc);
       router.push("/onboarding/profile");
     },
     onError: (e: any) => {
@@ -73,12 +87,39 @@ export default function Consent() {
       {Boolean(cfg?.legal?.privacy_url) && (
         <Pressable
           accessibilityRole="link"
-          onPress={() => cfg?.legal?.privacy_url && WebBrowser.openBrowserAsync(cfg.legal.privacy_url)}
+          onPress={() => {
+            if (!cfg?.legal?.privacy_url) return;
+            setLinkError(null);
+            void WebBrowser.openBrowserAsync(cfg.legal.privacy_url).catch(() => {
+              setLinkError("Could not open privacy policy. Please try again.");
+            });
+          }}
           style={styles.linkButton}
         >
           <Text style={styles.linkText}>{t("consent.readPolicy")}</Text>
         </Pressable>
       )}
+
+      {linkError ? (
+        <Text style={styles.errorText} accessibilityRole="alert">
+          {linkError}
+        </Text>
+      ) : null}
+
+      {isConfigError && !cfg?.consent_version ? (
+        <View style={styles.configErrorBox} accessibilityRole="alert">
+          <Text style={styles.errorText}>{t("common.networkError")}</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              void refetchConfig();
+            }}
+            style={styles.retryButton}
+          >
+            <Text style={styles.retryText}>{t("common.retry")}</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <View style={styles.switchGroup}>
         {row(t("consent.acceptTerms"), terms, setTerms)}
@@ -87,8 +128,17 @@ export default function Consent() {
       </View>
 
       {grant.isError && !blocked && (
-        <Text style={styles.errorText} accessibilityLiveRegion="polite">
-          {t(errorKey(grant.error))}
+        <Text style={styles.errorText} accessibilityRole="alert" accessibilityLiveRegion="polite">
+          {(() => {
+            const errCode =
+              typeof grant.error === "object" &&
+              grant.error !== null &&
+              "code" in grant.error &&
+              typeof (grant.error as { code?: unknown }).code === "string"
+                ? (grant.error as { code: string }).code
+                : "generic";
+            return getErrorMessage(errCode);
+          })()}
         </Text>
       )}
 
@@ -169,6 +219,28 @@ const styles = StyleSheet.create({
     color: "#DC2626",
     fontSize: 14,
     marginTop: 12,
+  },
+  configErrorBox: {
+    backgroundColor: "#FEF2F2",
+    borderColor: "#FCA5A5",
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 12,
+    gap: 8,
+  },
+  retryButton: {
+    alignSelf: "flex-start",
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: "#B91C1C",
+  },
+  retryText: {
+    color: "#B91C1C",
+    fontSize: 13,
+    fontWeight: "600",
   },
   blockedContainer: {
     flex: 1,

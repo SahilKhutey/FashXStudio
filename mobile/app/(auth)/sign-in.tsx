@@ -12,12 +12,14 @@ import {
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { supabase } from "../../src/lib/supabase";
+import { LoginScreen } from "../../src/features/auth/LoginScreen";
 import { isDevTokenEnabled } from "./dev-token";
 
 export default function SignInScreen() {
   const { t } = useTranslation();
   const router = useRouter();
 
+  const [usePassword, setUsePassword] = useState(false);
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -65,6 +67,31 @@ export default function SignInScreen() {
       setLoading(false);
     }
   };
+
+  if (usePassword) {
+    return (
+      <View style={styles.container}>
+        <LoginScreen
+          onAuthenticated={() => router.replace("/(tabs)/feed")}
+          onRegisterPress={() => router.push("/(auth)/register" as never)}
+          onForgotPassword={() => router.push("/(auth)/forgot-password" as never)}
+          onVerificationRequired={(verifyEmail) =>
+            router.push({
+              pathname: "/(auth)/verify",
+              params: { email: verifyEmail, mode: "signup" },
+            })
+          }
+        />
+        <TouchableOpacity
+          style={styles.devButton}
+          onPress={() => setUsePassword(false)}
+          accessibilityRole="button"
+        >
+          <Text style={styles.devButtonText}>Sign in with 6-digit email code</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
 
   return (
     <KeyboardAvoidingView
@@ -125,6 +152,14 @@ export default function SignInScreen() {
             <Text style={styles.devButtonText}>{t("dev.loginLink")}</Text>
           </TouchableOpacity>
         ) : null}
+
+        <TouchableOpacity
+          style={styles.devButton}
+          onPress={() => setUsePassword(true)}
+          accessibilityRole="button"
+        >
+          <Text style={styles.devButtonText}>Sign in with password</Text>
+        </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.devButton}

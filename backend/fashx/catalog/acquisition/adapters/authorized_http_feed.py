@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Sequence
 from typing import Any
+from urllib.parse import quote
 
 from fashx.catalog.acquisition.adapters.base import BaseSourceAdapter
 from fashx.catalog.acquisition.auth import NoAuthProvider, SourceAuthProvider
@@ -102,7 +103,7 @@ class AuthorizedHttpFeedAdapter(BaseSourceAdapter, CatalogSourceAdapterV2):
         url = self.feed_url
         if cursor:
             sep = "&" if "?" in url else "?"
-            url = f"{url}{sep}cursor={cursor}&limit={limit}"
+            url = f"{url}{sep}cursor={quote(cursor, safe='')}&limit={limit}"
 
         try:
             data, resp = await self.http_client.get_json(
@@ -172,7 +173,11 @@ class AuthorizedHttpFeedAdapter(BaseSourceAdapter, CatalogSourceAdapterV2):
             return SourceHealthReport(
                 source_slug=self.source_slug,
                 state=state,
-                message="Remote feed accessible",
+                message=(
+                    "Remote feed accessible"
+                    if is_healthy
+                    else f"Remote feed returned HTTP {resp.status_code}"
+                ),
             )
         except Exception as exc:
             return SourceHealthReport(

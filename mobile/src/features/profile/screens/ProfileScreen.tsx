@@ -17,12 +17,12 @@ import { EditShoppingPreferencesScreen } from './EditShoppingPreferencesScreen';
 type ActiveModal = 'NONE' | 'PHYSICAL' | 'STYLE' | 'SHOPPING';
 
 export const ProfileScreen: React.FC = () => {
-  const { profile, completeness, isLoading, fetchProfile } = useProfileStore();
+  const { profile, completeness, isLoading, error, fetchProfile } = useProfileStore();
   const [activeModal, setActiveModal] = useState<ActiveModal>('NONE');
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
-    fetchProfile();
+    void fetchProfile();
   }, [fetchProfile]);
 
   const onRefresh = async () => {
@@ -76,6 +76,22 @@ export const ProfileScreen: React.FC = () => {
         {isLoading && !refreshing && <ActivityIndicator size="small" color="#4F46E5" />}
       </View>
 
+      {error ? (
+        <View style={styles.errorBanner}>
+          <Text style={styles.errorBannerText}>{error}</Text>
+          <TouchableOpacity
+            style={styles.retryBtn}
+            onPress={() => {
+              void fetchProfile();
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Retry loading profile"
+          >
+            <Text style={styles.retryBtnText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
       <ProfileCompletionCard completeness={completeness} />
 
       {/* Physical & Sizing Section */}
@@ -85,6 +101,8 @@ export const ProfileScreen: React.FC = () => {
           <TouchableOpacity
             style={styles.editBtn}
             onPress={() => setActiveModal('PHYSICAL')}
+            accessibilityRole="button"
+            accessibilityLabel="Edit physical profile"
           >
             <Text style={styles.editBtnText}>Edit</Text>
           </TouchableOpacity>
@@ -122,6 +140,8 @@ export const ProfileScreen: React.FC = () => {
           <TouchableOpacity
             style={styles.editBtn}
             onPress={() => setActiveModal('STYLE')}
+            accessibilityRole="button"
+            accessibilityLabel="Edit style preferences"
           >
             <Text style={styles.editBtnText}>Edit</Text>
           </TouchableOpacity>
@@ -159,6 +179,8 @@ export const ProfileScreen: React.FC = () => {
           <TouchableOpacity
             style={styles.editBtn}
             onPress={() => setActiveModal('SHOPPING')}
+            accessibilityRole="button"
+            accessibilityLabel="Edit shopping preferences"
           >
             <Text style={styles.editBtnText}>Edit</Text>
           </TouchableOpacity>
@@ -279,5 +301,35 @@ const styles = StyleSheet.create({
     color: '#111827',
     fontWeight: '600',
     marginTop: 1,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginVertical: 8,
+    gap: 10,
+  },
+  errorBannerText: {
+    flex: 1,
+    color: '#B91C1C',
+    fontSize: 13,
+    fontWeight: '500',
+  },
+  retryBtn: {
+    backgroundColor: '#111827',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+  },
+  retryBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '600',
   },
 });

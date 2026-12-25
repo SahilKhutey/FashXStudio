@@ -1,7 +1,6 @@
 import hashlib
 import logging
 from datetime import UTC, datetime, timedelta
-from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import ValidationError
@@ -27,7 +26,7 @@ from fashx.pilot.schemas import (
     SubmitSurveyRequest,
     TryonFirst,
 )
-from fashx.security.deps import Principal, get_principal
+from fashx.security.deps import Principal, get_principal, parse_principal_uuid
 
 logger = logging.getLogger("fashx.pilot.router")
 router = APIRouter(prefix="/pilot", tags=["pilot"])
@@ -45,7 +44,7 @@ async def join_pilot(
     session: AsyncSession = Depends(get_db_session),
 ) -> JoinPilotResponse:
     """Redeem a single-use invite code to join a pilot cohort (Rule 10.4)."""
-    user_id = UUID(principal.user_id)
+    user_id = parse_principal_uuid(principal)
     code_h = hash_invite_code(payload.code)
 
     # Concurrently safe with FOR UPDATE lock
@@ -106,7 +105,7 @@ async def submit_feedback(
     session: AsyncSession = Depends(get_db_session),
 ) -> dict[str, str]:
     """Submit qualitative feedback during the pilot (Rule 10.4)."""
-    user_id = UUID(principal.user_id)
+    user_id = parse_principal_uuid(principal)
 
     entry = PilotFeedback(
         user_id=user_id,
@@ -125,7 +124,7 @@ async def get_pending_survey(
     session: AsyncSession = Depends(get_db_session),
 ) -> PendingSurveyResponse:
     """Determine the next appropriate pending survey for the participant (Rule 10.4)."""
-    user_id = UUID(principal.user_id)
+    user_id = parse_principal_uuid(principal)
 
     # 1. Fetch answered survey keys
     answered_stmt = select(PilotSurveyResponse.survey_key).where(
@@ -177,7 +176,7 @@ async def submit_survey(
     session: AsyncSession = Depends(get_db_session),
 ) -> dict[str, str]:
     """Validate and record a completed survey submission (Rule 10.4)."""
-    user_id = UUID(principal.user_id)
+    user_id = parse_principal_uuid(principal)
 
     # Validate against strict Pydantic model with extra="forbid"
     try:

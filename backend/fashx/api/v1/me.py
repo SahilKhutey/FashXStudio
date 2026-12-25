@@ -18,7 +18,7 @@ from fashx.core.database import get_session_factory
 from fashx.core.dependencies import get_storage
 from fashx.core.settings import get_settings
 from fashx.profile.repositories.profile_repository import ProfileUnitOfWork
-from fashx.security.deps import Principal, get_principal
+from fashx.security.deps import Principal, get_principal, parse_principal_uuid
 
 logger = logging.getLogger(__name__)
 
@@ -60,7 +60,7 @@ async def get_me(
     principal: Principal = Depends(get_principal),
     profile_uow: ProfileUnitOfWork = Depends(get_profile_uow),
 ) -> MeResponse:
-    user_uuid = UUID(principal.user_id)
+    user_uuid = parse_principal_uuid(principal)
 
     missing: list[str] = []
     consented_version: str | None = None
@@ -130,7 +130,7 @@ async def get_my_consents(
     principal: Principal = Depends(get_principal),
     profile_uow: ProfileUnitOfWork = Depends(get_profile_uow),
 ) -> list[MeConsentItem]:
-    user_uuid = UUID(principal.user_id)
+    user_uuid = parse_principal_uuid(principal)
     async with profile_uow:
         consents = await profile_uow.consents.list_for_user(user_uuid)
         return [
@@ -154,7 +154,7 @@ async def update_my_consent_alias(
     principal: Principal = Depends(get_principal),
     profile_uow: ProfileUnitOfWork = Depends(get_profile_uow),
 ) -> MeConsentItem:
-    user_uuid = UUID(principal.user_id)
+    user_uuid = parse_principal_uuid(principal)
     version = req.consent_version or get_settings().consent_version
     async with profile_uow:
         rec = await profile_uow.consents.upsert(
@@ -188,7 +188,7 @@ async def delete_me(
     from fashx.application.erasure import ErasureIncomplete
     from fashx.security.errors import ApiError
 
-    user_uuid = UUID(principal.user_id)
+    user_uuid = parse_principal_uuid(principal)
 
     try:
         async with uow:

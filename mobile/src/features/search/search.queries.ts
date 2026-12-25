@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type {
   ProductSearchResponse,
   SearchFacetsResponse,
@@ -16,6 +16,7 @@ export function useProductSearch(filters: SearchFilters, enabled = true) {
         signal,
       ),
     getNextPageParam: (lastPage) => lastPage.next_cursor ?? undefined,
+    placeholderData: keepPreviousData,
     enabled,
     staleTime: 30_000,
     gcTime: 5 * 60_000,

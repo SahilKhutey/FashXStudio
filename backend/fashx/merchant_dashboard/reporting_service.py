@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database.models.catalog import CatalogSource, IngestRun, MerchantProduct
+from database.models.catalog_image import CatalogImageAsset, ImageAssetStatus
 from database.models.commerce_feedback import DomainEvent
 from database.models.merchant_dashboard import (
     MerchantAnalyticsAttribution,
@@ -21,6 +22,7 @@ from .schemas import (
     CatalogStatusSummary,
     DashboardOverview,
     EngagementSummary,
+    ImageStatusSummary,
     IngestionRunItem,
     IngestionSummary,
     ReportingWindow,
@@ -99,7 +101,7 @@ class MerchantReportingService:
                 await self.db.execute(
                     select(func.count(MerchantProduct.id)).where(
                         MerchantProduct.merchant_id == merchant_id,
-                        MerchantProduct.is_active.is_(True),
+                        func.lower(MerchantProduct.status) == "active",
                     )
                 )
             ).scalar_one()
@@ -129,21 +131,58 @@ class MerchantReportingService:
             )
         ).scalars().all()
 
-        items = [
-            IngestionRunItem(
-                run_id=r.id,
-                source_id=r.source_id,
-                status=str(getattr(r, "status", "unknown")),
-                fetched=int(getattr(r, "fetched_count", 0) or 0),
-                inserted=int(getattr(r, "inserted_count", 0) or 0),
-                updated=int(getattr(r, "updated_count", 0) or 0),
-                rejected=int(getattr(r, "rejected_count", 0) or 0),
-                started_at=r.started_at,
-                finished_at=getattr(r, "finished_at", None),
+        items = []
+        for r in runs:
+            counts = r.counts if isinstance(r.counts, dict) else {}
+            items.append(
+                IngestionRunItem(
+                    run_id=r.id,
+                    source_id=r.source_id,
+                    status=str(getattr(r, "status", "unknown")),
+                    fetched=int(counts.get("fetched", counts.get("total", 0)) or 0),
+                    inserted=int(counts.get("inserted", counts.get("created", 0)) or 0),
+                    updated=int(counts.get("updated", 0) or 0),
+                    rejected=int(counts.get("rejected", counts.get("quarantined", 0)) or 0),
+                    started_at=r.started_at,
+                    finished_at=getattr(r, "finished_at", None),
+                )
             )
-            for r in runs
-        ]
         return IngestionSummary(merchant_id=merchant_id, runs=items, total=len(items))
+
+    async def get_image_summary(self, merchant_id: UUID) -> ImageStatusSummary:
+        rows = (
+            await self.db.execute(
+                select(CatalogImageAsset.status, func.count(CatalogImageAsset.id))
+                .where(CatalogImageAsset.merchant_id == merchant_id)
+                .group_by(CatalogImageAsset.status)
+            )
+        ).all()
+
+        counts: dict[str, int] = {}
+        for status_val, count_val in rows:
+            key = str(getattr(status_val, "value", status_val)).upper()
+            counts[key] = counts.get(key, 0) + int(count_val or 0)
+
+        ready = counts.get(ImageAssetStatus.ACTIVE.value, 0)
+        failed = (
+            counts.get(ImageAssetStatus.REJECTED.value, 0)
+            + counts.get(ImageAssetStatus.DELETION_FAILED.value, 0)
+        )
+        pending = (
+            counts.get(ImageAssetStatus.PENDING.value, 0)
+            + counts.get(ImageAssetStatus.DELETION_PENDING.value, 0)
+        )
+        blocked = counts.get(ImageAssetStatus.SUSPENDED.value, 0)
+        total = ready + failed + pending + blocked
+
+        return ImageStatusSummary(
+            merchant_id=merchant_id,
+            total_images=total,
+            ready_images=ready,
+            failed_images=failed,
+            pending_images=pending,
+            blocked_images=blocked,
+        )
 
     async def get_vto_summary(
         self,
@@ -306,6 +345,7 @@ class MerchantReportingService:
     ) -> DashboardOverview:
         catalog = await self.get_catalog_summary(merchant_id)
         ingestion = await self.get_ingestion_summary(merchant_id)
+        images = await self.get_image_summary(merchant_id)
         vto = await self.get_vto_summary(
             merchant_id,
             start_date=start_date,
@@ -337,8 +377,8 @@ class MerchantReportingService:
             active_products=catalog.active_products,
             ingestion_runs=ingestion.total,
             ingestion_failures=failed_runs,
-            image_assets_processed=None,
-            image_assets_failed=None,
+            image_assets_processed=images.ready_images,
+            image_assets_failed=images.failed_images,
             vto_jobs=vto.total_jobs,
             vto_successful=vto.successful_jobs,
             vto_failed=vto.failed_jobs,

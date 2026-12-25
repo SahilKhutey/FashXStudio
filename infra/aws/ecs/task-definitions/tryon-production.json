@@ -4,8 +4,8 @@
   "requiresCompatibilities": ["FARGATE"],
   "cpu": "1024",
   "memory": "2048",
-  "executionRoleArn": "arn:aws:iam::${ACCOUNT_ID}:role/fashx-prod-tryon-execution",
-  "taskRoleArn": "arn:aws:iam::${ACCOUNT_ID}:role/fashx-prod-app-task",
+  "executionRoleArn": "arn:aws:iam::${ACCOUNT_ID}:role/fashx-prod-ecs-execution-role",
+  "taskRoleArn": "arn:aws:iam::${ACCOUNT_ID}:role/fashx-prod-ecs-task-role",
   "containerDefinitions": [
     {
       "name": "fashx-tryon",
@@ -24,7 +24,7 @@
       ],
       "environment": [
         {"name": "ENV", "value": "prod"},
-        {"name": "APP_ENV", "value": "prod"},
+        {"name": "APP_ENV", "value": "production"},
         {"name": "REPO_BACKEND", "value": "sql"},
         {"name": "STORAGE_BACKEND", "value": "s3"},
         {"name": "S3_BUCKET", "value": "fashx-prod-private-${ACCOUNT_ID}"},
@@ -33,7 +33,15 @@
         {"name": "DB_SSL_CA_FILE", "value": "/etc/ssl/certs/aws-rds-global-bundle.pem"},
         {"name": "DB_POOL_SIZE", "value": "3"},
         {"name": "DB_MAX_OVERFLOW", "value": "2"},
-        {"name": "DB_POOL_TIMEOUT_S", "value": "20"}
+        {"name": "DB_POOL_TIMEOUT_S", "value": "20"},
+        {"name": "AUTH_MODE", "value": "jwks"},
+        {"name": "AUTH_AUDIENCE", "value": "authenticated"},
+        {"name": "TRYON_PROVIDER", "value": "fashn_api"},
+        {"name": "ENABLE_B2B", "value": "false"},
+        {"name": "CORS_ORIGINS", "value": "[\"https://app.fashxstudio.com\"]"},
+        {"name": "FASHX_RETAILER_ALLOWED_HOSTS", "value": "fashxstudio.com"},
+        {"name": "PRIVACY_URL", "value": "https://fashxstudio.com/privacy"},
+        {"name": "TERMS_URL", "value": "https://fashxstudio.com/terms"}
       ],
       "secrets": [
         {
@@ -43,6 +51,18 @@
         {
           "name": "REDIS_URL",
           "valueFrom": "arn:aws:secretsmanager:ap-south-1:${ACCOUNT_ID}:secret:fashx/prod/redis/url"
+        },
+        {
+          "name": "AUTH_JWKS_URL",
+          "valueFrom": "arn:aws:secretsmanager:ap-south-1:${ACCOUNT_ID}:secret:fashx/prod/auth/jwks-url"
+        },
+        {
+          "name": "AUTH_ISSUER",
+          "valueFrom": "arn:aws:secretsmanager:ap-south-1:${ACCOUNT_ID}:secret:fashx/prod/auth/issuer"
+        },
+        {
+          "name": "FASHN_API_KEY",
+          "valueFrom": "arn:aws:secretsmanager:ap-south-1:${ACCOUNT_ID}:secret:fashx/prod/fashn/api-key"
         }
       ],
       "logConfiguration": {

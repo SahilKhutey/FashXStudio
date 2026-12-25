@@ -1,8 +1,10 @@
+import ssl
 from logging.config import fileConfig
+from typing import Any
 
 from alembic import context
 from sqlalchemy import pool
-from sqlalchemy.ext.asyncio import async_engine_from_config
+from sqlalchemy.ext.asyncio import create_async_engine
 
 import database.models  # noqa: F401
 from database.models import Base  # noqa: F401
@@ -13,9 +15,16 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 settings = get_settings()
-config.set_main_option("sqlalchemy.url", settings.database_url)
+# Escape '%' for ConfigParser interpolation so URL-encoded DB passwords never raise ValueError.
+config.set_main_option("sqlalchemy.url", settings.database_url.replace("%", "%%"))
 
 target_metadata = Base.metadata
+
+
+def _build_connect_args(db_ssl_ca_file: str | None) -> dict[str, Any]:
+    if not db_ssl_ca_file:
+        return {}
+    return {"ssl": ssl.create_default_context(cafile=db_ssl_ca_file)}
 
 
 def include_object(object, name, type_, reflected, compare_to):
@@ -52,10 +61,10 @@ def run_migrations_offline() -> None:
 
 
 async def run_migrations_online() -> None:
-    connectable = async_engine_from_config(
-        config.get_section(config.config_ini_section, {}),
-        prefix="sqlalchemy.",
+    connectable = create_async_engine(
+        settings.database_url,
         poolclass=pool.NullPool,
+        connect_args=_build_connect_args(settings.db_ssl_ca_file),
     )
     async with connectable.connect() as connection:
         await connection.run_sync(

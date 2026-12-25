@@ -15,3 +15,9 @@ variable "account_id" {
   description = "AWS Account ID"
   default     = "123456789012"
 }
+
+variable "certificate_arn" {
+  type        = string
+  description = "Optional ACM certificate ARN for HTTPS on the staging ALB"
+  default     = ""
+}

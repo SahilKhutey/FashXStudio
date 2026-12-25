@@ -66,11 +66,16 @@ export function FitProfileScreen() {
   );
 
   const storageConsented = Boolean(profile?.consents?.fit_profile_storage);
+  const recConsented = Boolean(profile?.consents?.fit_recommendation_processing);
 
-  async function handleToggleStorageConsent(granted: boolean) {
+  async function handleToggleConsent(
+    purpose: "fit_profile_storage" | "fit_recommendation_processing",
+    granted: boolean,
+  ) {
+    setError(null);
     setLoading(true);
     try {
-      await fitProfileApi.updateConsent("fit_profile_storage", granted, true);
+      await fitProfileApi.updateConsent(purpose, granted, true);
       const updated = await fitProfileApi.getProfile();
       setProfile(updated);
     } catch {
@@ -86,47 +91,83 @@ export function FitProfileScreen() {
     unit: MeasurementUnit,
     confirmUnusual = false,
   ) {
-    const existing = savedByField.get(def.code);
-    if (existing) {
-      await fitProfileApi.updateMeasurement(def.code, {
-        value,
-        unit,
-        expected_version: existing.version,
-        confirm_unusual: confirmUnusual,
-      });
-      const updated = await fitProfileApi.getProfile();
-      setProfile(updated);
-    } else {
-      const updated = await fitProfileApi.addMeasurements([
-        {
-          field: def.code,
+    setError(null);
+    try {
+      const existing = savedByField.get(def.code);
+      if (existing) {
+        await fitProfileApi.updateMeasurement(def.code, {
           value,
           unit,
+          expected_version: existing.version,
           confirm_unusual: confirmUnusual,
-        },
-      ]);
-      setProfile(updated);
+        });
+        const updated = await fitProfileApi.getProfile();
+        setProfile(updated);
+      } else {
+        const updated = await fitProfileApi.addMeasurements([
+          {
+            field: def.code,
+            value,
+            unit,
+            confirm_unusual: confirmUnusual,
+          },
+        ]);
+        setProfile(updated);
+      }
+      setEditingDef(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save measurement.");
     }
-    setEditingDef(null);
   }
 
   async function handleDeleteMeasurement(fieldCode: string) {
-    await fitProfileApi.deleteMeasurement(fieldCode);
-    const updated = await fitProfileApi.getProfile();
-    setProfile(updated);
-    setEditingDef(null);
+    setError(null);
+    try {
+      await fitProfileApi.deleteMeasurement(fieldCode);
+      const updated = await fitProfileApi.getProfile();
+      setProfile(updated);
+      setEditingDef(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete measurement.");
+    }
   }
 
   async function handleDefaultFitChange(pref: FitPreference) {
-    const updated = await fitProfileApi.updateDefaultPreference(pref);
-    setProfile(updated);
+    setError(null);
+    try {
+      const updated = await fitProfileApi.updateDefaultPreference(
+        pref,
+        profile?.preferred_unit,
+      );
+      setProfile(updated);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update fit preference.");
+    }
+  }
+
+  async function handleUnitChange(unit: MeasurementUnit) {
+    setError(null);
+    try {
+      const updated = await fitProfileApi.updateDefaultPreference(
+        profile?.default_fit_preference ?? "NO_PREFERENCE",
+        unit,
+      );
+      setProfile(updated);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update preferred unit.");
+    }
   }
 
   async function handleDeleteProfile() {
-    await fitProfileApi.deleteFitProfile();
-    clearProfile();
-    const updated = await fitProfileApi.getProfile();
-    setProfile(updated);
+    setError(null);
+    try {
+      await fitProfileApi.deleteFitProfile();
+      clearProfile();
+      const updated = await fitProfileApi.getProfile();
+      setProfile(updated);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete fit profile.");
+    }
   }
 
   return (
@@ -143,7 +184,7 @@ export function FitProfileScreen() {
         </Text>
       ) : null}
 
-      {/* Storage Consent Control */}
+      {/* Fit Privacy Consent Controls */}
       <View style={styles.card}>
         <Text style={styles.sectionTitle}>Measurement Storage Consent</Text>
         <Text style={styles.caption}>
@@ -151,13 +192,57 @@ export function FitProfileScreen() {
         </Text>
         <Pressable
           style={styles.secondaryButton}
-          onPress={() => handleToggleStorageConsent(!storageConsented)}
+          onPress={() => void handleToggleConsent("fit_profile_storage", !storageConsented)}
           accessibilityRole="button"
         >
           <Text style={styles.secondaryButtonText}>
             {storageConsented ? "Withdraw measurement consent" : "Grant storage consent"}
           </Text>
         </Pressable>
+
+        <Text style={[styles.sectionTitle, { marginTop: 14 }]}>
+          Size Guidance Processing Consent
+        </Text>
+        <Text style={styles.caption}>
+          Required to match your saved measurements against merchant size charts. Status:{" "}
+          {recConsented ? "Granted" : "Not granted"}
+        </Text>
+        <Pressable
+          style={styles.secondaryButton}
+          onPress={() =>
+            void handleToggleConsent("fit_recommendation_processing", !recConsented)
+          }
+          accessibilityRole="button"
+        >
+          <Text style={styles.secondaryButtonText}>
+            {recConsented
+              ? "Withdraw size guidance consent"
+              : "Grant size guidance consent"}
+          </Text>
+        </Pressable>
+      </View>
+
+      {/* Preferred Display Unit */}
+      <View style={styles.card}>
+        <Text style={styles.sectionTitle}>Preferred Measurement Unit</Text>
+        <View style={styles.unitRow}>
+          {(["CM", "IN"] as const).map((unitOption) => {
+            const active = (profile?.preferred_unit ?? "CM") === unitOption;
+            return (
+              <Pressable
+                key={unitOption}
+                style={[styles.unitBtn, active && styles.unitBtnActive]}
+                onPress={() => void handleUnitChange(unitOption)}
+                accessibilityRole="button"
+                accessibilityLabel={`Preferred unit ${unitOption}`}
+              >
+                <Text style={[styles.unitBtnText, active && styles.unitBtnTextActive]}>
+                  {unitOption}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
 
       {/* Active Measurement Editor */}
@@ -279,6 +364,21 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
   secondaryButtonText: { color: "#0F766E", fontSize: 13, fontWeight: "600" },
+  unitRow: { flexDirection: "row", gap: 8, marginTop: 6 },
+  unitBtn: {
+    borderWidth: 1,
+    borderColor: "#D1D5DB",
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    backgroundColor: "#FFFFFF",
+  },
+  unitBtnActive: {
+    borderColor: "#0F766E",
+    backgroundColor: "#0F766E",
+  },
+  unitBtnText: { fontSize: 13, fontWeight: "600", color: "#374151" },
+  unitBtnTextActive: { color: "#FFFFFF" },
   dangerButton: {
     marginTop: 18,
     paddingVertical: 12,

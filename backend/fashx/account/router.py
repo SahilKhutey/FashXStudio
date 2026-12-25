@@ -30,6 +30,20 @@ from fashx.security.deps import Principal, get_principal
 router = APIRouter(prefix="/account", tags=["account"])
 
 
+def _provider_for(principal: Principal) -> str:
+    issuer = getattr(principal, "issuer", None)
+    return issuer.strip() if isinstance(issuer, str) and issuer.strip() else "cognito"
+
+
+def _optional_user_uuid(principal: Principal) -> UUID | None:
+    if not principal.user_id:
+        return None
+    try:
+        return UUID(principal.user_id)
+    except (ValueError, TypeError, AttributeError):
+        return None
+
+
 def get_account_service(db: AsyncSession = Depends(get_db_session)) -> AccountService:
     repo = AccountRepository(db)
     return AccountService(repo)
@@ -45,9 +59,9 @@ async def provision_account(
     principal: Principal = Depends(get_principal),
     service: AccountService = Depends(get_account_service),
 ) -> AccountProvisionResponse:
-    preferred_id = UUID(principal.user_id) if principal.user_id else None
+    preferred_id = _optional_user_uuid(principal)
     return await service.provision_account(
-        provider="cognito",
+        provider=_provider_for(principal),
         provider_subject=principal.subject,
         req=req,
         preferred_user_id=preferred_id,
@@ -63,12 +77,12 @@ async def get_my_account(
     principal: Principal = Depends(get_principal),
     service: AccountService = Depends(get_account_service),
 ) -> AccountMeResponse:
-    user_id = UUID(principal.user_id) if principal.user_id else None
+    user_id = _optional_user_uuid(principal)
     return await service.get_account_me(
         user_id=user_id,
         roles=sorted(principal.roles),
         subject=principal.subject,
-        provider="cognito",
+        provider=_provider_for(principal),
     )
 
 
@@ -82,12 +96,12 @@ async def request_email_change(
     principal: Principal = Depends(get_principal),
     service: AccountService = Depends(get_account_service),
 ) -> EmailChangeResponse:
-    user_id = UUID(principal.user_id) if principal.user_id else None
+    user_id = _optional_user_uuid(principal)
     return await service.request_email_change(
         user_id=user_id,
         req=req,
         subject=principal.subject,
-        provider="cognito",
+        provider=_provider_for(principal),
     )
 
 
@@ -101,12 +115,12 @@ async def confirm_email_change(
     principal: Principal = Depends(get_principal),
     service: AccountService = Depends(get_account_service),
 ) -> EmailChangeConfirmResponse:
-    user_id = UUID(principal.user_id) if principal.user_id else None
+    user_id = _optional_user_uuid(principal)
     return await service.confirm_email_change(
         user_id=user_id,
         req=req,
         subject=principal.subject,
-        provider="cognito",
+        provider=_provider_for(principal),
     )
 
 
@@ -120,11 +134,12 @@ async def disable_account(
     principal: Principal = Depends(get_principal),
     service: AccountService = Depends(get_account_service),
 ) -> AccountDisableResponse:
-    user_id = UUID(principal.user_id) if principal.user_id else None
+    user_id = _optional_user_uuid(principal)
     return await service.disable_account(
         user_id=user_id,
         subject=principal.subject,
         req=req,
+        provider=_provider_for(principal),
     )
 
 
@@ -139,11 +154,12 @@ async def request_account_deletion(
     service: AccountService = Depends(get_account_service),
     storage: Any = Depends(get_storage),
 ) -> AccountDeletionResponse:
-    user_id = UUID(principal.user_id) if principal.user_id else None
+    user_id = _optional_user_uuid(principal)
     return await service.request_deletion(
         user_id=user_id,
         subject=principal.subject,
         storage=storage,
+        provider=_provider_for(principal),
     )
 
 
@@ -156,11 +172,11 @@ async def get_account_deletion_status(
     principal: Principal = Depends(get_principal),
     service: AccountService = Depends(get_account_service),
 ) -> AccountDeletionStatusResponse:
-    user_id = UUID(principal.user_id) if principal.user_id else None
+    user_id = _optional_user_uuid(principal)
     return await service.get_deletion_status(
         user_id=user_id,
         subject=principal.subject,
-        provider="cognito",
+        provider=_provider_for(principal),
     )
 
 
@@ -173,8 +189,9 @@ async def revoke_all_sessions(
     principal: Principal = Depends(get_principal),
     service: AccountService = Depends(get_account_service),
 ) -> SessionRevokeAllResponse:
-    user_id = UUID(principal.user_id) if principal.user_id else None
+    user_id = _optional_user_uuid(principal)
     return await service.revoke_all_sessions(
         user_id=user_id,
         subject=principal.subject,
+        provider=_provider_for(principal),
     )

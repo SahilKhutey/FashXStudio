@@ -67,11 +67,15 @@ def create_app(settings: Any | None = None) -> FastAPI:
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=[
+            "Accept",
             "Authorization",
             "Content-Type",
             "Idempotency-Key",
+            "X-Merchant-ID",
             "X-Request-ID",
+            "X-Tenant-ID",
             "X-Trace-ID",
+            "X-Widget-Session",
         ],
     )
 
@@ -145,7 +149,8 @@ def create_app(settings: Any | None = None) -> FastAPI:
     app.include_router(
         commerce_wardrobe_router, prefix="/api/v1", dependencies=[Depends(get_principal)]
     )
-    app.include_router(visual_router, prefix="/api/v1", dependencies=[Depends(get_principal)])
+    if not settings.is_production:
+        app.include_router(visual_router, prefix="/api/v1", dependencies=[Depends(get_principal)])
     app.include_router(
         search_router, prefix="/api/v1", dependencies=[Depends(get_principal)]
     )
@@ -157,10 +162,12 @@ def create_app(settings: Any | None = None) -> FastAPI:
     app.include_router(
         customization_router, prefix="/api/v1", dependencies=[Depends(get_principal)]
     )
+    from fashx.pilot.ops_router import router as pilot_ops_router
     from fashx.pilot.router import router as pilot_router
 
     app.include_router(pilot_router, prefix="/api/v1", dependencies=[Depends(get_principal)])
     app.include_router(pilot_router, dependencies=[Depends(get_principal)])
+    app.include_router(pilot_ops_router, prefix="/api/v1")
 
     from fashx.b2b.tenants.router import (
         merchant_router as b2b_merchant_tenant_router,

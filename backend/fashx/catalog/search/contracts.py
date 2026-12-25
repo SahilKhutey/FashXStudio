@@ -92,6 +92,7 @@ class ProductSearchResultItem(BaseModel):
     matched_attributes: list[str] = Field(default_factory=list)
     primary_image_url: str | None = None
     similarity_score: float | None = None
+    tryon_supported: bool = False
 
 
 class ProductSearchResponse(BaseModel):

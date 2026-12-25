@@ -119,7 +119,12 @@ async def validate_database_operations(session_factory: Any) -> dict[str, Any]:
             "note": f"Alembic table check: {type(e).__name__}",
         })
 
-    overall = "PASS" if all(s.get("status") in ("PASS", "WARN") for s in step_results) else "FAIL"
+    if any(s.get("status") == "FAIL" for s in step_results):
+        overall = "FAIL"
+    elif any(s.get("status") == "WARN" for s in step_results):
+        overall = "WARN"
+    else:
+        overall = "PASS"
     return {"overall": overall, "steps": step_results}
 
 

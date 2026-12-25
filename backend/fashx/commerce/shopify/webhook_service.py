@@ -20,6 +20,7 @@ class ShopifyWebhookService:
 
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
+        self.last_accepted_delivery_id: Any = None
 
     async def get_active_integration(self, shop_domain: str) -> CommerceIntegration | None:
         normalized = shop_domain.strip().lower().rstrip(".")
@@ -75,4 +76,5 @@ class ShopifyWebhookService:
             delivery.processed_at = now
 
         await self.db.flush()
+        self.last_accepted_delivery_id = getattr(delivery, "id", None)
         return "ACCEPTED"

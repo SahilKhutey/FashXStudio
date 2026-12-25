@@ -96,6 +96,19 @@ class WidgetUploadService:
                 detail="UPLOAD_NOT_FOUND",
             )
 
+        if reservation.status == WidgetUploadStatus.VALIDATED.value:
+            return reservation
+        if reservation.status == WidgetUploadStatus.EXPIRED.value:
+            raise HTTPException(
+                status_code=status.HTTP_410_GONE,
+                detail="UPLOAD_EXPIRED",
+            )
+        if reservation.status == WidgetUploadStatus.FAILED.value:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="UPLOAD_INVALID",
+            )
+
         now = datetime.now(UTC)
         exp = (
             reservation.expires_at
@@ -141,12 +154,14 @@ class WidgetUploadService:
                 ):
                     raise ValueError("Image dimensions exceed policy limits")
 
-                # Strip EXIF/GPS metadata and re-persist normalized bytes
-                transposed = ImageOps.exif_transpose(img)
+                # Decode fully and strip EXIF/GPS metadata before re-persisting normalized bytes
+                img.load()
+                transposed = ImageOps.exif_transpose(img) or img
                 out_buf = io.BytesIO()
                 save_format = "JPEG" if img_format == "JPEG" else img_format
                 if save_format == "JPEG" and transposed.mode not in ("RGB", "L"):
                     transposed = transposed.convert("RGB")
+                width, height = transposed.size
                 transposed.save(out_buf, format=save_format)
                 clean_bytes = out_buf.getvalue()
         except Exception as exc:

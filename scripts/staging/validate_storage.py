@@ -82,9 +82,14 @@ def validate_storage_operations(storage_adapter: Any) -> dict[str, Any]:
             "duration_ms": round((time.time() - t2) * 1000, 2),
         })
 
-    # 4. Confirm deletion
+    # 4. Confirm deletion (prefer exists() so S3Storage/LocalStorage do not raise NoSuchKey/FileNotFoundError)
     try:
-        assert storage_adapter.get(test_key) is None
+        exists_fn = getattr(storage_adapter, "exists", None)
+        if callable(exists_fn):
+            still_exists = exists_fn(test_key)
+            assert still_exists is False, "Object still exists after delete"
+        else:
+            assert storage_adapter.get(test_key) is None, "Object still readable after delete"
         step_results.append({
             "step": "confirm_deleted",
             "status": "PASS",
@@ -92,11 +97,12 @@ def validate_storage_operations(storage_adapter: Any) -> dict[str, Any]:
     except Exception as e:
         step_results.append({
             "step": "confirm_deleted",
-            "status": "WARN",
-            "note": f"Get after delete: {type(e).__name__}",
+            "status": "FAIL",
+            "error": type(e).__name__,
+            "note": f"Delete verification failed: {type(e).__name__}",
         })
 
-    overall = "PASS" if all(s.get("status") in ("PASS", "WARN") for s in step_results) else "FAIL"
+    overall = "PASS" if all(s.get("status") == "PASS" for s in step_results) else "FAIL"
     return {"overall": overall, "steps": step_results}
 
 

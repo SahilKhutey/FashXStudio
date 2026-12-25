@@ -110,12 +110,33 @@ class TryOnBudgetService:
         """Atomically reserve funds against a budget using row locking."""
         from database.models.tryon import TryOnBudget, TryOnBudgetReservation
 
+        if not amount.is_finite() or amount <= Decimal("0"):
+            raise ValueError("Reservation amount must be positive and finite")
+
         budget = await self.get_or_create_budget(scope_type, scope_id, period)
 
         # Lock budget row for update
         stmt = select(TryOnBudget).where(TryOnBudget.id == budget.id).with_for_update()
         res = await self.session.execute(stmt)
         locked_budget = res.scalar_one()
+
+        if locked_budget.status != BudgetStatus.ACTIVE.value:
+            logger.warning(
+                "BUDGET %s for %s:%s (Requested: %s)",
+                locked_budget.status,
+                scope_type.value,
+                scope_id,
+                amount,
+            )
+            raise BudgetExceededError(
+                message=f"Virtual try-on budget is {locked_budget.status.lower()} for {scope_type.value}.",
+                scope_type=scope_type.value,
+                scope_id=scope_id,
+                hard_limit=locked_budget.hard_limit_amount,
+                current_spend=locked_budget.current_spend_usd,
+                reserved_spend=locked_budget.reserved_spend_usd,
+                requested_amount=amount,
+            )
 
         available = locked_budget.hard_limit_amount - (
             locked_budget.current_spend_usd + locked_budget.reserved_spend_usd
@@ -179,6 +200,9 @@ class TryOnBudgetService:
         """Settle reservation upon completed inference, committing realized spend."""
         from database.models.tryon import TryOnBudget, TryOnBudgetReservation
 
+        if not actual_cost.is_finite() or actual_cost < Decimal("0"):
+            raise ValueError("Actual cost must be non-negative and finite")
+
         res_stmt = (
             select(TryOnBudgetReservation)
             .where(TryOnBudgetReservation.id == reservation_id)
@@ -201,6 +225,8 @@ class TryOnBudgetService:
             Decimal("0.0000"), budget.reserved_spend_usd - reservation.reserved_amount_usd
         )
         budget.current_spend_usd += actual_cost
+        if budget.current_spend_usd >= budget.hard_limit_amount and budget.status == BudgetStatus.ACTIVE.value:
+            budget.status = BudgetStatus.EXCEEDED.value
         budget.updated_at = datetime.now(UTC)
 
         # Update reservation

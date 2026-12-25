@@ -6323,6 +6323,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pilot/admin/definitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Pilot Metric Definitions */
+        get: operations["get_pilot_metric_definitions_api_v1_pilot_admin_definitions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pilot/admin/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Pilot Readiness */
+        get: operations["get_pilot_readiness_api_v1_pilot_admin_readiness_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pilot/admin/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Pilot Live Summary */
+        get: operations["get_pilot_live_summary_api_v1_pilot_admin_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pilot/admin/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Pilot Analysis Snapshot */
+        get: operations["get_pilot_analysis_snapshot_api_v1_pilot_admin_analysis_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pilot/admin/quality": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Pilot Quality Summary */
+        get: operations["get_pilot_quality_summary_api_v1_pilot_admin_quality_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/merchant/me": {
         parameters: {
             query?: never;
@@ -6557,6 +6642,23 @@ export interface paths {
         put?: never;
         /** Platform Close Merchant */
         post: operations["platform_close_merchant_api_v1_platform_merchants__tenant_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/merchant/dashboard/memberships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Merchant Memberships */
+        get: operations["list_merchant_memberships_api_v1_merchant_dashboard_memberships_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -13438,6 +13540,18 @@ export interface components {
             /** Takedown Contact Id */
             takedown_contact_id?: string | null;
         };
+        /** MerchantMembershipSummary */
+        MerchantMembershipSummary: {
+            /**
+             * Merchant Id
+             * Format: uuid
+             */
+            merchant_id: string;
+            /** Merchant Name */
+            merchant_name: string;
+            /** Role */
+            role: string;
+        };
         /** MerchantOfferDeactivateRequest */
         MerchantOfferDeactivateRequest: {
             /** Reason */
@@ -15479,6 +15593,11 @@ export interface components {
             primary_image_url?: string | null;
             /** Similarity Score */
             similarity_score?: number | null;
+            /**
+             * Tryon Supported
+             * @default false
+             */
+            tryon_supported: boolean;
         };
         /**
          * ProductSizeChartResponse
@@ -32173,6 +32292,116 @@ export interface operations {
             };
         };
     };
+    get_pilot_metric_definitions_api_v1_pilot_admin_definitions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    get_pilot_readiness_api_v1_pilot_admin_readiness_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    get_pilot_live_summary_api_v1_pilot_admin_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    get_pilot_analysis_snapshot_api_v1_pilot_admin_analysis_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    get_pilot_quality_summary_api_v1_pilot_admin_quality_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     get_current_merchant_api_v1_merchant_me_get: {
         parameters: {
             query?: {
@@ -32718,6 +32947,26 @@ export interface operations {
             };
         };
     };
+    list_merchant_memberships_api_v1_merchant_dashboard_memberships_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantMembershipSummary"][];
+                };
+            };
+        };
+    };
     get_dashboard_overview_api_v1_merchant_dashboard_overview_get: {
         parameters: {
             query: {
@@ -33091,7 +33340,9 @@ export interface operations {
     };
     list_support_tickets_api_v1_merchant_dashboard_support_get: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+            };
             header?: {
                 "X-Merchant-ID"?: string | null;
             };

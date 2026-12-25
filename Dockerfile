@@ -7,6 +7,7 @@ COPY pyproject.toml README.md ./
 COPY backend ./backend
 COPY database ./database
 COPY schemas ./schemas
+COPY packages ./packages
 RUN pip wheel --no-cache-dir --wheel-dir /wheels .
 
 FROM python:3.12-slim

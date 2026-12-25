@@ -4,13 +4,18 @@ from datetime import date
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from database.models.catalog import CatalogSource
+from database.models.catalog import CatalogSource, Merchant
+from database.models.merchant_dashboard import (
+    DashboardMembershipStatus,
+    MerchantMembership,
+)
 from fashx.core.database import get_db_session
 from fashx.core.dependencies import get_storage
+from fashx.security.deps import Principal, get_principal, parse_principal_uuid
 
 from .dependencies import MerchantContext
 from .export_service import MerchantExportService
@@ -24,6 +29,7 @@ from .schemas import (
     ExportStatusResponse,
     ImageStatusSummary,
     IngestionSummary,
+    MerchantMembershipSummary,
     SupportTicketCreate,
     SupportTicketResponse,
     UsageCostSummary,
@@ -32,6 +38,33 @@ from .schemas import (
 from .support_service import MerchantSupportService
 
 router = APIRouter(prefix="/merchant/dashboard", tags=["Merchant Dashboard"])
+
+
+@router.get("/memberships", response_model=list[MerchantMembershipSummary])
+async def list_merchant_memberships(
+    principal: Principal = Depends(get_principal),
+    db: AsyncSession = Depends(get_db_session),
+) -> list[MerchantMembershipSummary]:
+    user_id = parse_principal_uuid(principal)
+    rows = (
+        await db.execute(
+            select(MerchantMembership, Merchant)
+            .join(Merchant, Merchant.id == MerchantMembership.merchant_id)
+            .where(
+                MerchantMembership.user_id == user_id,
+                MerchantMembership.status == DashboardMembershipStatus.ACTIVE.value,
+            )
+            .order_by(Merchant.name.asc(), Merchant.id.asc())
+        )
+    ).all()
+    return [
+        MerchantMembershipSummary(
+            merchant_id=membership.merchant_id,
+            merchant_name=merchant.display_name or merchant.name,
+            role=membership.role,
+        )
+        for membership, merchant in rows
+    ]
 
 
 @router.get("/overview", response_model=DashboardOverview)
@@ -72,15 +105,9 @@ async def get_dashboard_ingestion(
 @router.get("/images", response_model=ImageStatusSummary)
 async def get_dashboard_images(
     context: MerchantContext = Depends(require_merchant_permission("catalog:view")),
+    db: AsyncSession = Depends(get_db_session),
 ) -> ImageStatusSummary:
-    return ImageStatusSummary(
-        merchant_id=context.merchant_id,
-        total_images=0,
-        ready_images=0,
-        failed_images=0,
-        pending_images=0,
-        blocked_images=0,
-    )
+    return await MerchantReportingService(db).get_image_summary(context.merchant_id)
 
 
 @router.get("/vto", response_model=VtoAnalyticsSummary)
@@ -173,10 +200,15 @@ async def download_dashboard_export(
     db: AsyncSession = Depends(get_db_session),
     storage: Any = Depends(get_storage),
 ) -> dict[str, str]:
-    url = await MerchantExportService(db, storage).get_download_url(
-        merchant_id=context.merchant_id,
-        export_id=export_id,
-    )
+    try:
+        url = await MerchantExportService(db, storage).get_download_url(
+            merchant_id=context.merchant_id,
+            export_id=export_id,
+        )
+    except HTTPException as exc:
+        if exc.status_code == status.HTTP_410_GONE:
+            await db.commit()
+        raise
     return {"download_url": url}
 
 
@@ -195,9 +227,9 @@ async def get_dashboard_integrations(
         "sources": [
             {
                 "id": str(s.id),
-                "name": getattr(s, "name", str(s.id)),
-                "source_type": str(getattr(s, "source_type", "unknown")),
-                "status": str(getattr(s, "status", "unknown")),
+                "name": s.name,
+                "source_type": str(s.source_type or s.kind),
+                "status": str(s.status),
             }
             for s in sources
         ],
@@ -226,8 +258,12 @@ async def create_support_ticket(
 
 @router.get("/support", response_model=list[SupportTicketResponse])
 async def list_support_tickets(
+    limit: int = Query(50, ge=1, le=200),
     context: MerchantContext = Depends(require_merchant_permission("support:create")),
     db: AsyncSession = Depends(get_db_session),
 ) -> list[SupportTicketResponse]:
-    tickets = await MerchantSupportService(db).list_tickets(merchant_id=context.merchant_id)
+    tickets = await MerchantSupportService(db).list_tickets(
+        merchant_id=context.merchant_id,
+        limit=limit,
+    )
     return [SupportTicketResponse.model_validate(t) for t in tickets]

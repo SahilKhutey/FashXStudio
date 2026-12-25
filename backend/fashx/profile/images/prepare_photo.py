@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import hashlib
 import io
+import logging
 from dataclasses import dataclass
 
 from PIL import Image, ImageOps, ImageStat
+
+logger = logging.getLogger(__name__)
 
 from fashx.profile.images.detector import (
     ConfiguredPersonDetector,
@@ -113,9 +116,11 @@ class PersonPhotoPreparer:
 
         # 3. EXIF orientation correction
         try:
-            img = ImageOps.exif_transpose(img)
-        except Exception:
-            pass
+            transposed = ImageOps.exif_transpose(img)
+            if transposed is not None:
+                img = transposed
+        except Exception as exc:
+            logger.warning("Failed to apply EXIF transpose during photo preparation: %s", exc)
 
         # 4. Color mode conversion to RGB
         if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):

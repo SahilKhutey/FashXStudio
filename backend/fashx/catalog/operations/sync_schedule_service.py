@@ -158,6 +158,8 @@ class SyncScheduleService:
                 CatalogSourceSchedule.enabled.is_(True),
                 CatalogSourceSchedule.next_run_at <= now,
                 CatalogSource.is_enabled.is_(True),
+                CatalogSource.status == "cleared",
+                CatalogSource.operational_status == "ENABLED",
             )
         )
         result = await self.session.execute(query)

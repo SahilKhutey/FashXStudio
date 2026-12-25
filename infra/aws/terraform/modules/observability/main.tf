@@ -9,6 +9,18 @@ resource "aws_cloudwatch_log_group" "ecs" {
   }
 }
 
+resource "aws_cloudwatch_log_group" "services" {
+  for_each = toset(["api", "tryon", "ingest", "beat", "migration"])
+
+  name              = "/fashx/${var.environment}/${each.key}"
+  retention_in_days = var.environment == "prod" ? 30 : (var.environment == "staging" ? 14 : 7)
+
+  tags = {
+    Environment = var.environment
+    Service     = each.key
+  }
+}
+
 resource "aws_sns_topic" "alerts" {
   name = "fashx-alerts-${var.environment}"
 

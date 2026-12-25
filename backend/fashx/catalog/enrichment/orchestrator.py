@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 
 from fashx.catalog.taxonomy.loader import get_taxonomy_registry
 from fashx.catalog.taxonomy.registry import TaxonomyRegistry
+
+logger = logging.getLogger(__name__)
 
 from .category_mapper import map_merchant_category
 from .confidence import decide_review
@@ -260,8 +263,12 @@ class EnrichmentOrchestrator:
                     )
                     review_required = True
                     review_reasons.append("LOW_CONFIDENCE_OCCASION")
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning(
+                    "AI text attribute fallback failed for source_product_id=%s: %s",
+                    product.source_product_id,
+                    exc,
+                )
 
         # 6. Size information policy: Never invent sizes (Section 6.2.15 / ENR-015)
         if product.content.size_information is not None:

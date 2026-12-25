@@ -55,7 +55,7 @@ for SERVICE in "${SERVICES[@]}"; do
     PREV_TASK_DEF="$(jq -r --arg svc "$SERVICE" '.[$svc] // empty' "$STATE_FILE")"
   fi
 
-  if [[ -z "$PREV_TASK_DEF" ]]; then
+  if [[ -z "$PREV_TASK_DEF" || "$PREV_TASK_DEF" == "None" ]]; then
     echo "[*] Querying current task definition for service: ${SERVICE}"
     CURRENT_TASK_DEF="$(
       aws ecs describe-services \
@@ -66,11 +66,16 @@ for SERVICE in "${SERVICES[@]}"; do
         --output text
     )"
     
+    if [[ -z "$CURRENT_TASK_DEF" || "$CURRENT_TASK_DEF" == "None" ]]; then
+      echo "[-] Warning: Service ${SERVICE} has no active task definition to roll back." >&2
+      continue
+    fi
+
     # Extract family and revision
     FAMILY="$(echo "$CURRENT_TASK_DEF" | awk -F'/' '{print $NF}' | cut -d':' -f1)"
     CURRENT_REV="$(echo "$CURRENT_TASK_DEF" | awk -F':' '{print $NF}')"
     
-    if [[ "$CURRENT_REV" -gt 1 ]]; then
+    if [[ "$CURRENT_REV" =~ ^[0-9]+$ && "$CURRENT_REV" -gt 1 ]]; then
       PREV_REV=$((CURRENT_REV - 1))
       PREV_TASK_DEF="${FAMILY}:${PREV_REV}"
     else

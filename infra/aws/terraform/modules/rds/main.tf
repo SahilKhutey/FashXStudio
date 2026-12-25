@@ -49,11 +49,6 @@ resource "aws_db_parameter_group" "pg16" {
     value = "1"
   }
 
-  parameter {
-    name  = "shared_preload_libraries"
-    value = "vector"
-  }
-
   tags = {
     Environment = var.environment
   }

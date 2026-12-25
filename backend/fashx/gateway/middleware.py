@@ -78,8 +78,8 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
                             "traceparent": traceparent,
                         },
                     )
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("Maintenance mode check failed; allowing request: %s", exc)
 
         started = time.perf_counter()
         try:

@@ -9,7 +9,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from database.models.catalog import Brand, MerchantOffer, MerchantProduct
+from database.models.catalog import Brand, CanonicalGarment, MerchantOffer, MerchantProduct
 from database.models.catalog_search import (
     ProductSearchDocumentRecord,
     ProductSearchEventRecord,
@@ -304,8 +304,9 @@ class FashionSearchService:
 
         scores = score_map or {}
         stmt = (
-            select(MerchantProduct, Brand, MerchantOffer)
+            select(MerchantProduct, Brand, MerchantOffer, CanonicalGarment.tryon_supported)
             .outerjoin(Brand, MerchantProduct.brand_id == Brand.id)
+            .outerjoin(CanonicalGarment, MerchantProduct.canonical_garment_id == CanonicalGarment.id)
             .join(MerchantOffer, MerchantOffer.merchant_product_id == MerchantProduct.id)
             .where(
                 MerchantProduct.id.in_(merchant_product_ids),
@@ -315,7 +316,7 @@ class FashionSearchService:
         rows = session.execute(stmt).all()
 
         item_map: dict[UUID, ProductSearchResultItem] = {}
-        for mp, brand, offer in rows:
+        for mp, brand, offer, tryon_supported in rows:
             if mp.id in item_map:
                 continue
 
@@ -342,6 +343,7 @@ class FashionSearchService:
                 matched_attributes=list(mp.title.split()[:3]),
                 primary_image_url=img_url,
                 similarity_score=scores.get(mp.id),
+                tryon_supported=bool(tryon_supported) if tryon_supported is not None else False,
             )
             item_map[mp.id] = item
 

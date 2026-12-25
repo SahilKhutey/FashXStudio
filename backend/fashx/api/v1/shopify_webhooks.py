@@ -73,7 +73,7 @@ async def _handle_shopify_webhook(
             detail="SHOP_INTEGRATION_NOT_FOUND",
         )
 
-    await svc.accept_delivery(
+    outcome = await svc.accept_delivery(
         integration=integration,
         topic=x_shopify_topic,
         delivery_id=x_shopify_webhook_id,
@@ -82,6 +82,15 @@ async def _handle_shopify_webhook(
         payload=payload,
     )
     await db.commit()
+    if (
+        outcome == "ACCEPTED"
+        and svc.last_accepted_delivery_id is not None
+        and x_shopify_topic
+        in ("products/create", "products/update", "products/delete", "inventory_levels/update")
+    ):
+        from fashx.catalog.acquisition.automation_service import enqueue_shopify_webhook_delivery
+
+        enqueue_shopify_webhook_delivery(svc.last_accepted_delivery_id)
     return Response(status_code=status.HTTP_200_OK)
 
 

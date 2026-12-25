@@ -9,6 +9,7 @@ Generates a structured JSON validation report in reports/staging/.
 """
 
 import argparse
+import asyncio
 import json
 import sys
 from datetime import UTC, datetime
@@ -16,8 +17,20 @@ from pathlib import Path
 
 from alembic.config import Config
 from alembic.script import ScriptDirectory
+from sqlalchemy import text
 
-from fashx.core.database import get_engine
+from fashx.core.database import dispose_engine, get_engine
+
+
+async def _fetch_current_revision() -> str:
+    try:
+        async with get_engine().connect() as conn:
+            rev = (
+                await conn.execute(text("SELECT version_num FROM alembic_version"))
+            ).scalar_one_or_none()
+            return str(rev)
+    finally:
+        await dispose_engine()
 
 
 def validate_migrations() -> dict[str, str | list[str]]:
@@ -35,19 +48,16 @@ def validate_migrations() -> dict[str, str | list[str]]:
 
     head_rev = heads[0]
 
-    # 2. Database current revision
+    # 2. Database current revision (must use AsyncEngine connection, not sync_engine)
     try:
-        from sqlalchemy import text
-
-        with get_engine().sync_engine.connect() as conn:
-            current_rev = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one_or_none()
+        current_rev = asyncio.run(_fetch_current_revision())
     except Exception as e:
         current_rev = f"error: {type(e).__name__}"
 
     return {
         "status": "PASS" if current_rev == head_rev else "WARN",
         "head_revision": head_rev,
-        "current_revision": str(current_rev),
+        "current_revision": current_rev,
         "heads": list(heads),
     }
 
@@ -83,7 +93,7 @@ def main() -> int:
 
     print(f"[*] Migration validation complete. Status: {report['status']}")
     print(f"[*] Report saved to {report_file}")
-    return 0 if report["status"] in ("PASS", "WARN") else 1
+    return 0 if report["status"] == "PASS" else 1
 
 
 if __name__ == "__main__":

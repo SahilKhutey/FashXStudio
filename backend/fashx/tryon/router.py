@@ -1,3 +1,5 @@
+import inspect
+import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -10,18 +12,25 @@ from fashx.core.database import get_session_factory
 from fashx.core.dependencies import get_storage, get_tryon_adapter
 from fashx.presentation.claims import get_presentation_policy
 from fashx.profile.repositories.profile_repository import ProfileUnitOfWork
-from fashx.security.deps import Principal, get_principal
+from fashx.security.deps import Principal, get_principal, parse_principal_uuid
 from fashx.tryon.application.get_job_status import (
     GetTryOnJobStatusUseCase,
 )
 from fashx.tryon.repositories.tryon_repository import TryOnUnitOfWork
 from schemas.common.enums import TryOnFailureReason, TryOnStatus
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/tryon", tags=["try-on"])
 
 
 def get_tryon_uow() -> TryOnUnitOfWork:
     return TryOnUnitOfWork(get_session_factory())
+
+
+def get_tryon_dispatcher() -> Any:
+    from fashx.tryon.ports_dispatch import CeleryTryOnJobDispatcher
+
+    return CeleryTryOnJobDispatcher()
 
 
 def get_profile_uow() -> ProfileUnitOfWork:
@@ -114,6 +123,7 @@ async def submit_tryon_job(
     profile_uow: ProfileUnitOfWork = Depends(get_profile_uow),
     catalog_uow: CatalogUnitOfWork = Depends(get_catalog_uow),
     adapter: Any = Depends(get_tryon_adapter),
+    dispatcher: Any = Depends(get_tryon_dispatcher),
     principal: Principal = Depends(get_principal),
 ) -> TryOnJobSubmissionResponse:
     from fashx.core.flags import TRYON_ENABLED, is_flag_enabled
@@ -126,7 +136,7 @@ async def submit_tryon_job(
             detail="Virtual try-on processing is temporarily disabled for maintenance",
         )
 
-    effective_user_id = UUID(principal.user_id)
+    effective_user_id = parse_principal_uuid(principal)
     if request.user_id and str(request.user_id) != principal.user_id:
         from fashx.security.errors import forbidden
 
@@ -169,6 +179,35 @@ async def submit_tryon_job(
         render_config=request.render_config,
     )
     result = await use_case.execute(cmd)
+    if not result.reused and not result.is_cached:
+        dispatch_res = dispatcher.dispatch(result.job_id)
+        if inspect.isawaitable(dispatch_res):
+            dispatch_res = await dispatch_res
+        if getattr(dispatch_res, "accepted", False):
+            try:
+                from sqlalchemy import select
+
+                from database.models.operations import OutboxMessageRecord
+
+                async with tryon_uow:
+                    session = getattr(tryon_uow, "session", None)
+                    if session is not None:
+                        stmt = select(OutboxMessageRecord).where(
+                            OutboxMessageRecord.topic == "vto.job.queued",
+                            OutboxMessageRecord.published_at.is_(None),
+                        )
+                        records = (await session.scalars(stmt)).all()
+                        published_at = datetime.now(UTC)
+                        for rec in records:
+                            if (rec.payload or {}).get("job_id") == str(result.job_id):
+                                rec.published_at = published_at
+                        await tryon_uow.commit()
+            except Exception:
+                logger.warning(
+                    "Failed to mark vto.job.queued outbox record published for job %s",
+                    result.job_id,
+                    exc_info=True,
+                )
     return TryOnJobSubmissionResponse(
         job_id=result.job_id,
         status=TryOnStatus(result.status),

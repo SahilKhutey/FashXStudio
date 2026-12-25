@@ -49,6 +49,7 @@ export default function FeedScreen() {
   const [activeCategory, setActiveCategory] = useState("all");
   const [savedGarmentIds, setSavedGarmentIds] = useState<Set<string>>(new Set());
   const [savingGarmentId, setSavingGarmentId] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const {
     data,
@@ -61,7 +62,13 @@ export default function FeedScreen() {
     isFetchingNextPage,
   } = useFeed();
 
-  const { sendSignal, pendingSignal } = useSignal();
+  const {
+    sendSignal,
+    undoSignal,
+    pendingSignal,
+    signalError,
+    clearSignalError,
+  } = useSignal();
   const { recordImpression } = useImpressionTracker();
   const { mutateAsync: saveToWardrobe } = useSaveToWardrobe();
 
@@ -101,20 +108,26 @@ export default function FeedScreen() {
     }
   ).current;
 
-  const handleSave = async (item: FeedItem) => {
-    const garmentId = item.garment_id;
-    if (savedGarmentIds.has(garmentId) || savingGarmentId === garmentId) return;
+  const handleSave = useCallback(
+    async (item: FeedItem) => {
+      const garmentId = item.garment_id;
+      if (savedGarmentIds.has(garmentId) || savingGarmentId === garmentId) return;
 
-    setSavingGarmentId(garmentId);
-    try {
-      await saveToWardrobe({
-        garmentId,
-      });
-      setSavedGarmentIds((prev) => new Set(prev).add(garmentId));
-    } finally {
-      setSavingGarmentId(null);
-    }
-  };
+      setSaveError(null);
+      setSavingGarmentId(garmentId);
+      try {
+        await saveToWardrobe({
+          garmentId,
+        });
+        setSavedGarmentIds((prev) => new Set(prev).add(garmentId));
+      } catch (err) {
+        setSaveError(err instanceof Error ? err.message : "Unable to save garment.");
+      } finally {
+        setSavingGarmentId(null);
+      }
+    },
+    [saveToWardrobe, savedGarmentIds, savingGarmentId]
+  );
 
   const renderFeedCard = useCallback(
     ({ item }: { item: FeedItem }) => {
@@ -131,11 +144,13 @@ export default function FeedScreen() {
             imageUrl={item.image_url}
             priceMinor={item.price_minor}
             currency="INR"
-            tryOnSupported={item.tryon_supported ?? true}
+            tryOnSupported={item.tryon_supported ?? false}
             saved={isSaved}
             saving={isSaving}
             onOpen={() => router.push(`/garment/${garmentId}` as any)}
-            onSave={() => handleSave(item)}
+            onSave={() => {
+              void handleSave(item);
+            }}
             onTryOn={() => router.push(`/garment/${garmentId}` as any)}
           />
 
@@ -173,7 +188,7 @@ export default function FeedScreen() {
         </View>
       );
     },
-    [router, colors, savedGarmentIds, savingGarmentId, sendSignal]
+    [router, colors, savedGarmentIds, savingGarmentId, sendSignal, handleSave]
   );
 
   if (isLoading) {
@@ -203,13 +218,14 @@ export default function FeedScreen() {
           accessibilityRole="button"
           accessibilityLabel="Search catalog"
         >
-          <SearchBar
-            value=""
-            onChangeText={() => {}}
-            onSubmit={() => router.push("/explore" as any)}
-            placeholder="Search styles, brands, garments..."
-            style={styles.searchShortcut}
-          />
+          <View pointerEvents="none">
+            <SearchBar
+              value=""
+              onChangeText={() => {}}
+              onSubmit={() => router.push("/explore" as any)}
+              placeholder="Search styles, brands, garments..."
+            />
+          </View>
         </TouchableOpacity>
 
         <ScrollView
@@ -229,6 +245,63 @@ export default function FeedScreen() {
         </ScrollView>
       </View>
 
+      {saveError && (
+        <View
+          style={[
+            styles.relaxedBanner,
+            styles.errorBannerRow,
+            { backgroundColor: "#FEF2F2", borderBottomColor: "#FECACA" },
+          ]}
+        >
+          <AppText variant="caption" style={styles.errorBannerText}>
+            {saveError}
+          </AppText>
+          <TouchableOpacity
+            onPress={() => setSaveError(null)}
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss save error"
+          >
+            <Text style={styles.errorDismissText}>Dismiss</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {signalError && (
+        <View
+          style={[
+            styles.relaxedBanner,
+            styles.errorBannerRow,
+            { backgroundColor: "#FEF2F2", borderBottomColor: "#FECACA" },
+          ]}
+        >
+          <AppText variant="caption" style={styles.errorBannerText}>
+            {signalError}
+          </AppText>
+          <TouchableOpacity
+            onPress={clearSignalError}
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss preference error"
+          >
+            <Text style={styles.errorDismissText}>Dismiss</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {pendingSignal && (
+        <View style={styles.undoBanner} accessibilityRole="alert">
+          <AppText variant="caption" style={styles.undoBannerText}>
+            Hidden from your feed.
+          </AppText>
+          <TouchableOpacity
+            onPress={undoSignal}
+            accessibilityRole="button"
+            accessibilityLabel="Undo hide item"
+          >
+            <Text style={styles.undoActionText}>Undo</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
       {relaxedFilters.length > 0 && (
         <View
           style={[
@@ -246,17 +319,27 @@ export default function FeedScreen() {
         <EmptyState
           icon="✦"
           title={
-            emptyReason === "catalog_empty"
-              ? "New styles are arriving soon"
-              : "Let's refresh your style preferences"
+            activeCategory !== "all"
+              ? `No ${FEED_CATEGORIES.find((c) => c.id === activeCategory)?.label ?? "matching"} items right now`
+              : emptyReason === "catalog_empty"
+                ? "New styles are arriving soon"
+                : "Let's refresh your style preferences"
           }
           message={
-            emptyReason === "catalog_empty"
-              ? "We couldn't find eligible products in the current catalog."
-              : "Try exploring other categories or adjusting your preferences."
+            activeCategory !== "all"
+              ? "Switch back to For You or browse all styles in Explore."
+              : emptyReason === "catalog_empty"
+                ? "We couldn't find eligible products in the current catalog."
+                : "Try exploring other categories or adjusting your preferences."
           }
-          actionLabel="Explore styles"
-          onAction={() => router.push("/explore" as any)}
+          actionLabel={activeCategory !== "all" ? "Show For You" : "Explore styles"}
+          onAction={() => {
+            if (activeCategory !== "all") {
+              setActiveCategory("all");
+            } else {
+              router.push("/explore" as any);
+            }
+          }}
         />
       ) : (
         <FlashList
@@ -307,6 +390,37 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[4],
     paddingVertical: spacing[2],
     borderBottomWidth: 1,
+  },
+  errorBannerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing[2],
+  },
+  errorBannerText: {
+    flex: 1,
+    color: "#B91C1C",
+  },
+  errorDismissText: {
+    color: "#7F1D1D",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  undoBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#111827",
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[2],
+  },
+  undoBannerText: {
+    color: "#FFFFFF",
+  },
+  undoActionText: {
+    color: "#A5B4FC",
+    fontSize: 13,
+    fontWeight: "700",
   },
   listContent: {
     paddingHorizontal: spacing[4],

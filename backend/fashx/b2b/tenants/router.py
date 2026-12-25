@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from database.models.tenant import TenantUsage
 from fashx.core.database import get_db_session
-from fashx.security.deps import Principal, get_principal
+from fashx.security.deps import Principal, get_principal, parse_principal_uuid
 
 from ..auth.context import MerchantContext
 from ..auth.dependencies import require_merchant_permission, require_platform_admin
@@ -187,7 +187,7 @@ async def accept_merchant_invitation(
 ) -> MemberResponse:
     member = await InvitationService(db).accept_invitation(
         raw_token=payload.token,
-        user_id=UUID(principal.user_id),
+        user_id=parse_principal_uuid(principal),
         verified_email=payload.verified_email,
         request_id=getattr(request.state, "request_id", None),
     )
@@ -283,7 +283,7 @@ async def platform_create_pending_merchant(
         slug=payload.slug,
         name=payload.name,
         plan=payload.plan,
-        actor_id=UUID(principal.user_id),
+        actor_id=parse_principal_uuid(principal),
         request_id=getattr(request.state, "request_id", None),
     )
     await db.commit()
@@ -321,7 +321,7 @@ async def platform_approve_merchant(
 ) -> MerchantSummaryResponse:
     tenant = await MerchantTenantService(db).approve_tenant(
         tenant_id=tenant_id,
-        actor_id=UUID(principal.user_id),
+        actor_id=parse_principal_uuid(principal),
         request_id=getattr(request.state, "request_id", None),
     )
     await db.commit()
@@ -339,7 +339,7 @@ async def platform_suspend_merchant(
 ) -> MerchantSummaryResponse:
     tenant = await MerchantTenantService(db).suspend_tenant(
         tenant_id=tenant_id,
-        actor_id=UUID(principal.user_id),
+        actor_id=parse_principal_uuid(principal),
         reason=payload.reason,
         request_id=getattr(request.state, "request_id", None),
     )
@@ -357,7 +357,7 @@ async def platform_reactivate_merchant(
 ) -> MerchantSummaryResponse:
     tenant = await MerchantTenantService(db).reactivate_tenant(
         tenant_id=tenant_id,
-        actor_id=UUID(principal.user_id),
+        actor_id=parse_principal_uuid(principal),
         request_id=getattr(request.state, "request_id", None),
     )
     await db.commit()
@@ -375,7 +375,7 @@ async def platform_close_merchant(
 ) -> MerchantSummaryResponse:
     tenant = await MerchantTenantService(db).close_tenant(
         tenant_id=tenant_id,
-        actor_id=UUID(principal.user_id),
+        actor_id=parse_principal_uuid(principal),
         reason=payload.reason,
         request_id=getattr(request.state, "request_id", None),
     )

@@ -8,11 +8,14 @@ import {
   Platform,
   Pressable,
 } from "react-native";
-import { useRouter } from "expo-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { type Href, useRouter } from "expo-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "../../src/features/auth/authStore";
+import { performAppLogout } from "../../src/auth/logout";
 import { useDerivedProfile, type UserPhotoItem } from "../../src/api/hooks";
+import { fitProfileApi } from "../../src/features/fit-profile/api/fitProfileApi";
 import { api } from "../../src/api/client";
+import { env } from "../../src/lib/env";
 import { queryKeys } from "../../src/app-shell/queryKeys";
 import { useDesignTokens } from "../../src/design-system/useDesignTokens";
 import { AppText } from "../../src/design-system/components/AppText";
@@ -23,20 +26,35 @@ import { SectionHeader } from "../../src/design-system/components/SectionHeader"
 export default function SettingsScreen() {
   const router = useRouter();
   const qc = useQueryClient();
-  const { signOut, me } = useAuthStore();
+  const { me } = useAuthStore();
   const userId = me?.user_id;
 
   const { colors, spacing, radius } = useDesignTokens();
 
-  const { data: profile, isLoading: isProfileLoading } = useDerivedProfile(
-    userId,
-    Boolean(userId)
-  );
+  const {
+    data: profile,
+    isLoading: isProfileLoading,
+    isError: isProfileError,
+    refetch: refetchProfile,
+  } = useDerivedProfile(userId, Boolean(userId));
+  const {
+    data: fitProfile,
+    isError: isFitProfileError,
+    refetch: refetchFitProfile,
+  } = useQuery({
+    queryKey: ["fitProfile", userId],
+    queryFn: fitProfileApi.getProfile,
+    enabled: Boolean(userId),
+    staleTime: 30 * 1000,
+  });
 
   const [isDeletingPhoto, setIsDeletingPhoto] = useState(false);
   const [isRevokingConsent, setIsRevokingConsent] = useState(false);
   const [isErasingAccount, setIsErasingAccount] = useState(false);
-  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<{
+    kind: "ok" | "err";
+    text: string;
+  } | null>(null);
   const [showDiagnostics, setShowDiagnostics] = useState(false);
 
   const activePhoto: UserPhotoItem | undefined =
@@ -73,9 +91,12 @@ export default function SettingsScreen() {
           });
           await qc.invalidateQueries({ queryKey: queryKeys.derivedProfile(userId) });
           await qc.invalidateQueries({ queryKey: queryKeys.me(userId) });
-          setActionNotice("Photo deleted successfully.");
+          setActionNotice({ kind: "ok", text: "Photo deleted successfully." });
         } catch (e: any) {
-          setActionNotice(e?.message || "Failed to delete photo.");
+          setActionNotice({
+            kind: "err",
+            text: e?.message || "Failed to delete photo.",
+          });
         } finally {
           setIsDeletingPhoto(false);
         }
@@ -98,9 +119,15 @@ export default function SettingsScreen() {
           });
           await qc.invalidateQueries({ queryKey: queryKeys.derivedProfile(userId) });
           await qc.invalidateQueries({ queryKey: queryKeys.me(userId) });
-          setActionNotice("Consent revoked and photos purged.");
+          setActionNotice({
+            kind: "ok",
+            text: "Consent revoked and photos purged.",
+          });
         } catch (e: any) {
-          setActionNotice(e?.message || "Failed to revoke consent.");
+          setActionNotice({
+            kind: "err",
+            text: e?.message || "Failed to revoke consent.",
+          });
         } finally {
           setIsRevokingConsent(false);
         }
@@ -120,10 +147,13 @@ export default function SettingsScreen() {
           await api("/me", {
             method: "DELETE",
           });
-          await signOut();
+          await performAppLogout();
           router.replace("/(auth)/sign-in");
         } catch (e: any) {
-          setActionNotice(e?.message || "Failed to erase account.");
+          setActionNotice({
+            kind: "err",
+            text: e?.message || "Failed to erase account.",
+          });
           setIsErasingAccount(false);
         }
       }
@@ -131,7 +161,7 @@ export default function SettingsScreen() {
   };
 
   const handleSignOut = async () => {
-    await signOut();
+    await performAppLogout();
     router.replace("/(auth)/sign-in");
   };
 
@@ -153,12 +183,39 @@ export default function SettingsScreen() {
         <View
           style={[
             styles.noticeBanner,
-            { backgroundColor: colors.surfaceSecondary, borderColor: colors.brand },
+            actionNotice.kind === "err"
+              ? styles.noticeErrorBanner
+              : {
+                  backgroundColor: colors.surfaceSecondary,
+                  borderColor: colors.brand,
+                },
           ]}
+          accessibilityRole="alert"
         >
-          <AppText variant="body" style={{ color: colors.brand }}>
-            {actionNotice}
+          <AppText
+            variant="body"
+            style={{
+              flex: 1,
+              color: actionNotice.kind === "err" ? "#B91C1C" : colors.brand,
+            }}
+          >
+            {actionNotice.text}
           </AppText>
+          <Pressable
+            onPress={() => setActionNotice(null)}
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss notice"
+          >
+            <AppText
+              variant="caption"
+              style={{
+                fontWeight: "700",
+                color: actionNotice.kind === "err" ? "#7F1D1D" : colors.brand,
+              }}
+            >
+              Dismiss
+            </AppText>
+          </Pressable>
         </View>
       )}
 
@@ -221,6 +278,21 @@ export default function SettingsScreen() {
             color={colors.brand}
             style={{ marginVertical: spacing[4] }}
           />
+        ) : isProfileError ? (
+          <View style={styles.placeholderBox}>
+            <AppText
+              variant="body"
+              style={{ color: "#B91C1C", marginBottom: spacing[3] }}
+            >
+              Unable to load portrait status right now.
+            </AppText>
+            <Button
+              title="Retry"
+              variant="outline"
+              onPress={() => void refetchProfile()}
+              accessibilityLabel="Retry loading portrait status"
+            />
+          </View>
         ) : activePhoto ? (
           <View style={styles.photoContainer}>
             <View style={styles.rowBetween}>
@@ -242,7 +314,7 @@ export default function SettingsScreen() {
               <Button
                 title="Retake Portrait"
                 variant="outline"
-                onPress={() => router.push("/onboarding/capture")}
+                onPress={() => router.push("/tryon/capture")}
                 style={{ flex: 1 }}
               />
               <Button
@@ -263,10 +335,78 @@ export default function SettingsScreen() {
             <Button
               title="Upload Reference Portrait"
               variant="primary"
-              onPress={() => router.push("/onboarding/capture")}
+              onPress={() => router.push("/tryon/capture")}
             />
           </View>
         )}
+      </View>
+
+      {/* 2b. Fit Profile & Body Measurements Card */}
+      <View
+        style={[
+          styles.card,
+          {
+            backgroundColor: colors.surface,
+            borderRadius: radius.lg,
+            borderColor: colors.border,
+          },
+        ]}
+        testID="fit-profile-card"
+      >
+        <SectionHeader
+          title="Fit Profile & Measurements"
+          subtitle="Manage body measurements and size recommendation consent"
+        />
+        {isFitProfileError ? (
+          <View style={styles.placeholderBox}>
+            <AppText
+              variant="body"
+              style={{ color: "#B91C1C", marginBottom: spacing[3] }}
+            >
+              Unable to load fit profile status.
+            </AppText>
+            <Button
+              title="Retry Fit Profile"
+              variant="outline"
+              onPress={() => void refetchFitProfile()}
+              accessibilityLabel="Retry loading fit profile status"
+            />
+          </View>
+        ) : (
+          <>
+            <View style={styles.rowBetween}>
+              <AppText variant="body" style={styles.boldLabel}>
+                Profile Status
+              </AppText>
+              <Badge
+                label={
+                  fitProfile?.status === "PROFILE_READY" ? "READY" : "INCOMPLETE"
+                }
+                variant={
+                  fitProfile?.status === "PROFILE_READY" ? "success" : "neutral"
+                }
+              />
+            </View>
+            <AppText variant="caption" color="textSecondary" style={{ marginTop: 4, marginBottom: spacing[3] }}>
+              {fitProfile?.measurements?.length
+                ? `${fitProfile.measurements.length} saved body measurement(s) · Default fit: ${fitProfile.default_fit_preference}`
+                : "Add body measurements to unlock size chart recommendations."}
+            </AppText>
+          </>
+        )}
+        <Button
+          title="Manage Fit Profile"
+          variant="outline"
+          onPress={() => router.push("/fit-profile" as Href)}
+          accessibilityLabel="Manage fit profile and measurements"
+        />
+        <Button
+          title="Edit Style & Budget Preferences"
+          variant="secondary"
+          onPress={() => router.push("/profile" as Href)}
+          accessibilityLabel="Edit style and shopping preferences"
+          style={{ marginTop: spacing[2] }}
+        />
       </View>
 
       {/* 3. DPDP Privacy & Consent Controls */}
@@ -286,6 +426,12 @@ export default function SettingsScreen() {
           subtitle="Digital Personal Data Protection Act compliance"
         />
 
+        {isProfileError ? (
+          <AppText variant="body" style={{ color: "#B91C1C", paddingVertical: spacing[2] }}>
+            Unable to load consent statuses. Retry above to refresh.
+          </AppText>
+        ) : (
+          <>
         <View style={[styles.consentItem, { borderBottomColor: colors.border }]}>
           <View style={styles.consentTextGroup}>
             <AppText variant="body" style={styles.boldLabel}>
@@ -331,6 +477,33 @@ export default function SettingsScreen() {
           />
         </View>
 
+        <View style={[styles.consentItem, { borderBottomColor: colors.border }]}>
+          <View style={styles.consentTextGroup}>
+            <AppText variant="body" style={styles.boldLabel}>
+              Fit Profile &amp; Size Guidance
+            </AppText>
+            <AppText variant="caption" color="textSecondary">
+              Body measurement storage and size chart evaluation
+            </AppText>
+          </View>
+          <Badge
+            label={
+              (fitProfile?.consents?.fit_profile_storage ?? profile?.consents?.fit_profile_storage) &&
+              (fitProfile?.consents?.fit_recommendation_processing ??
+                profile?.consents?.fit_recommendation_processing)
+                ? "GRANTED"
+                : "NOT GRANTED"
+            }
+            variant={
+              (fitProfile?.consents?.fit_profile_storage ?? profile?.consents?.fit_profile_storage) &&
+              (fitProfile?.consents?.fit_recommendation_processing ??
+                profile?.consents?.fit_recommendation_processing)
+                ? "success"
+                : "neutral"
+            }
+          />
+        </View>
+
         {Boolean(profile?.consents?.body_photo) && (
           <Button
             title="Revoke Body Photo Consent"
@@ -340,6 +513,8 @@ export default function SettingsScreen() {
             accessibilityLabel="Revoke body photo consent"
             style={{ marginTop: spacing[3] }}
           />
+        )}
+          </>
         )}
       </View>
 
@@ -406,7 +581,7 @@ export default function SettingsScreen() {
             Application Version: 0.1.0 (Build 2026.1)
           </AppText>
           <AppText variant="caption" style={styles.diagRow}>
-            API Endpoint: {process.env.EXPO_PUBLIC_API_URL || "http://localhost:8000"}
+            API Endpoint: {env.apiUrl}
           </AppText>
           <AppText variant="caption" style={styles.diagRow}>
             Session Subject: {userId || "None"}
@@ -429,10 +604,18 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   noticeBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
     borderWidth: 1,
     borderRadius: 8,
     padding: 12,
     marginBottom: 16,
+  },
+  noticeErrorBanner: {
+    backgroundColor: "#FEF2F2",
+    borderColor: "#FECACA",
   },
   card: {
     borderWidth: 1,

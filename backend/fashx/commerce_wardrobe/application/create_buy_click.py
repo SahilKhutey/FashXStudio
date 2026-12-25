@@ -36,6 +36,11 @@ def validate_retailer_url(
             "Credentials are not permitted in retailer URLs", field="redirect_url"
         )
 
+    if parsed.port not in (None, 443):
+        raise ValidationError(
+            "Unapproved port in retailer URL", field="redirect_url"
+        )
+
     if is_production and not allowed_hosts:
         raise ValidationError(
             "Retailer host allowlist must be configured in production", field="redirect_url"
@@ -106,6 +111,15 @@ class CreateBuyClickUseCase:
             if offer is None:
                 raise EntityNotFoundError("MerchantOffer", cmd.offer_id)
 
+            if (
+                getattr(offer, "status", "ACTIVE") != "ACTIVE"
+                or getattr(offer, "takedown_status", "NONE") != "NONE"
+            ):
+                raise ValidationError(
+                    "This merchant offer is no longer available",
+                    field="offer_id",
+                )
+
             if not getattr(offer, "in_stock", True):
                 raise ValidationError(
                     "This merchant offer is currently out of stock",
@@ -162,16 +176,25 @@ class CreateBuyClickUseCase:
             await self.commerce_uow.commit()
             click_id = click.id
 
-        # 4. Construct Attribution URL with sub_id and UTM parameters
+        # 4. Construct Attribution URL preserving merchant query parameters
         parsed = urlparse(raw_destination_url)
-        query_params = dict(parse_qsl(parsed.query))
-        query_params["utm_source"] = "fashx"
-        query_params["utm_medium"] = "app"
-        query_params["utm_campaign"] = "vto_purchase"
-        query_params["sub_id"] = tracking_id
-        query_params["click_id"] = str(click_id)
+        attribution_keys = {"utm_source", "utm_medium", "utm_campaign", "sub_id", "click_id"}
+        query_items = [
+            (k, v)
+            for k, v in parse_qsl(parsed.query, keep_blank_values=True)
+            if k not in attribution_keys
+        ]
+        query_items.extend(
+            [
+                ("utm_source", "fashx"),
+                ("utm_medium", "app"),
+                ("utm_campaign", "vto_purchase"),
+                ("sub_id", tracking_id),
+                ("click_id", str(click_id)),
+            ]
+        )
 
-        enriched_query = urlencode(query_params)
+        enriched_query = urlencode(query_items)
         redirect_url = urlunparse(
             (
                 parsed.scheme,

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -6,13 +6,20 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
-  Linking,
   Dimensions,
 } from "react-native";
 import { Image } from "expo-image";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { type Href, useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useGarmentDetail } from "../../src/features/catalog/hooks";
+import { useFitRecommendation } from "../../src/features/fit/hooks/useFitRecommendation";
+import { FitRecommendationCard } from "../../src/features/fit/components/FitRecommendationCard";
+import {
+  ProductSizeChart,
+  useProductSizeChart,
+  type MeasurementUnit,
+} from "../../src/features/product-size";
+import { VisualTryOnDisclosure } from "../../src/features/tryon/components/VisualTryOnDisclosure";
 import { useStartTryOn } from "../../src/features/tryon/useTryOn";
 import { useSaveToWardrobe } from "../../src/features/wardrobe/hooks";
 import { RetailerOffers } from "../../src/features/wardrobe/RetailerOffers";
@@ -31,8 +38,53 @@ export default function GarmentDetailScreen() {
   const { mutate: saveToWardrobe, isPending: isSavingWardrobe } = useSaveToWardrobe();
   const { mutate: executeBuy, isPending: isBuying } = useBuy();
 
+  const {
+    recommendation,
+    loading: isFitLoading,
+    submittingFeedback,
+    feedbackSubmitted,
+    error: fitError,
+    fetchRecommendation,
+    sendFeedback,
+    resetFitState,
+  } = useFitRecommendation();
+
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [tryOnError, setTryOnError] = useState<string | null>(null);
+  const [savedToCloset, setSavedToCloset] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [buyError, setBuyError] = useState<string | null>(null);
+  const [sizeChartUnit, setSizeChartUnit] = useState<MeasurementUnit | undefined>(undefined);
+
+  const { data: sizeChart, isLoading: isSizeChartLoading } = useProductSizeChart(
+    garment?.id ?? "",
+    sizeChartUnit,
+  );
+
+  const primaryOfferId =
+    garment?.offers?.find((o) => o.in_stock)?.id ?? garment?.offers?.[0]?.id ?? null;
+
+  useEffect(() => {
+    setSavedToCloset(false);
+    setSaveError(null);
+    setBuyError(null);
+    setTryOnError(null);
+    setActiveImageIndex(0);
+    setSizeChartUnit(undefined);
+  }, [id]);
+
+  useEffect(() => {
+    resetFitState();
+    if (!garment?.id) return;
+    void fetchRecommendation({
+      product_id: garment.id,
+      merchant_offer_id: primaryOfferId,
+      category: garment.category,
+    });
+    return () => {
+      resetFitState();
+    };
+  }, [garment?.id, garment?.category, primaryOfferId, fetchRecommendation, resetFitState]);
 
   const handleTryOn = async () => {
     if (!id || !garment?.tryon_supported || isStartingTryOn) return;
@@ -71,6 +123,20 @@ export default function GarmentDetailScreen() {
         <Text style={styles.errorTitle}>{t("common.error")}</Text>
         <TouchableOpacity style={styles.retryButton} onPress={() => refetch()}>
           <Text style={styles.retryButtonText}>{t("common.retry")}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.backFallbackButton}
+          onPress={() => {
+            if (router.canGoBack()) {
+              router.back();
+            } else {
+              router.replace("/(tabs)/explore" as Href);
+            }
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Back to Explore"
+        >
+          <Text style={styles.backFallbackText}>Back to Explore</Text>
         </TouchableOpacity>
       </View>
     );
@@ -154,6 +220,51 @@ export default function GarmentDetailScreen() {
             )}
           </View>
 
+          {/* Size & Fit Guidance */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Size &amp; Fit Guidance</Text>
+            <FitRecommendationCard
+              recommendation={recommendation}
+              loading={isFitLoading}
+              error={fitError}
+              submittingFeedback={submittingFeedback}
+              feedbackSubmitted={feedbackSubmitted}
+              onRetry={() =>
+                void fetchRecommendation({
+                  product_id: garment.id,
+                  merchant_offer_id: primaryOfferId,
+                  category: garment.category,
+                })
+              }
+              onSubmitFeedback={sendFeedback}
+            />
+            {recommendation &&
+            recommendation.status !== "RECOMMENDED" &&
+            recommendation.status !== "POSSIBLE_ALTERNATIVES" ? (
+              <TouchableOpacity
+                style={styles.fitProfileButton}
+                onPress={() => router.push("/fit-profile" as Href)}
+                accessibilityRole="button"
+                accessibilityLabel="Complete Fit Profile"
+              >
+                <Text style={styles.fitProfileButtonText}>Complete Fit Profile &amp; Measurements</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+
+          {/* Verified Product Size Chart */}
+          <View style={styles.section}>
+            {isSizeChartLoading && sizeChart === undefined ? (
+              <Text style={styles.detailLabel}>Loading verified size chart...</Text>
+            ) : (
+              <ProductSizeChart
+                key={garment.id}
+                chart={sizeChart ?? null}
+                onUnitChange={setSizeChartUnit}
+              />
+            )}
+          </View>
+
           {/* Product Details */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{t("garment.details")}</Text>
@@ -178,14 +289,40 @@ export default function GarmentDetailScreen() {
             <RetailerOffers
               garmentId={garment.id}
               offers={garment.offers}
-              onBuy={(offerId) =>
-                executeBuy({
-                  garment_id: garment.id,
-                  offer_id: offerId,
-                })
-              }
+              onBuy={(offerId) => {
+                setBuyError(null);
+                executeBuy(
+                  {
+                    garment_id: garment.id,
+                    offer_id: offerId,
+                  },
+                  {
+                    onError: (err: unknown) => {
+                      setBuyError(
+                        err instanceof Error
+                          ? err.message
+                          : "Unable to open the retailer link. Please try again."
+                      );
+                    },
+                  }
+                );
+              }}
               isBuying={isBuying}
             />
+          )}
+
+          {buyError && (
+            <View style={styles.errorBox}>
+              <Text style={styles.errorBoxText}>{buyError}</Text>
+              <TouchableOpacity
+                style={styles.newPhotoLink}
+                onPress={() => setBuyError(null)}
+                accessibilityRole="button"
+                accessibilityLabel="Dismiss retailer error"
+              >
+                <Text style={styles.newPhotoLinkText}>Dismiss</Text>
+              </TouchableOpacity>
+            </View>
           )}
 
           {/* Affiliate Disclosure */}
@@ -195,9 +332,65 @@ export default function GarmentDetailScreen() {
             </Text>
           </View>
 
+          {garment.tryon_supported ? (
+            <>
+              <VisualTryOnDisclosure compact style={{ marginTop: 12 }} />
+              <TouchableOpacity
+                style={styles.newPhotoLink}
+                onPress={() => router.push(`/tryon/capture?garmentId=${id}`)}
+                accessibilityRole="button"
+                accessibilityLabel="Try on with new photo"
+              >
+                <Text style={styles.newPhotoLinkText}>Try on with a new portrait photo</Text>
+              </TouchableOpacity>
+            </>
+          ) : null}
+
+          {saveError && (
+            <View style={styles.errorBox}>
+              <Text style={styles.errorBoxText}>{saveError}</Text>
+              <TouchableOpacity
+                style={styles.newPhotoLink}
+                onPress={() => setSaveError(null)}
+                accessibilityRole="button"
+                accessibilityLabel="Dismiss save error"
+              >
+                <Text style={styles.newPhotoLinkText}>Dismiss</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
           {tryOnError && (
             <View style={styles.errorBox}>
               <Text style={styles.errorBoxText}>{tryOnError}</Text>
+              {/photo|portrait|image_asset|shopper_image/i.test(tryOnError) ? (
+                <TouchableOpacity
+                  style={styles.captureRecoveryButton}
+                  onPress={() => router.push(`/tryon/capture?garmentId=${id}`)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Capture Portrait and Try On"
+                >
+                  <Text style={styles.captureRecoveryText}>Capture Portrait &amp; Try On</Text>
+                </TouchableOpacity>
+              ) : null}
+              {/consent/i.test(tryOnError) ? (
+                <TouchableOpacity
+                  style={styles.captureRecoveryButton}
+                  onPress={() => router.push("/onboarding/consent" as Href)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Review Privacy and Consent"
+                >
+                  <Text style={styles.captureRecoveryText}>Review Privacy &amp; Consent</Text>
+                </TouchableOpacity>
+              ) : null}
+              <TouchableOpacity
+                style={styles.newPhotoLink}
+                onPress={() => setTryOnError(null)}
+                accessibilityRole="button"
+                accessibilityLabel="Dismiss try-on error"
+              >
+                <Text style={styles.newPhotoLinkText}>Dismiss</Text>
+              </TouchableOpacity>
             </View>
           )}
         </View>
@@ -206,14 +399,28 @@ export default function GarmentDetailScreen() {
       {/* Action Footer */}
       <View style={styles.bottomBar}>
         <TouchableOpacity
-          style={styles.saveButton}
-          onPress={() => saveToWardrobe({ garmentId: garment.id })}
+          style={[styles.saveButton, savedToCloset ? styles.savedButtonActive : null]}
+          onPress={() => {
+            if (isSavingWardrobe) return;
+            setSaveError(null);
+            saveToWardrobe(
+              { garmentId: garment.id, offerId: primaryOfferId },
+              {
+                onSuccess: () => setSavedToCloset(true),
+                onError: (err: unknown) => {
+                  setSaveError(
+                    err instanceof Error ? err.message : "Unable to save to closet."
+                  );
+                },
+              }
+            );
+          }}
           disabled={isSavingWardrobe}
           accessibilityRole="button"
           accessibilityLabel={t("feed.save")}
         >
-          <Text style={styles.saveButtonText}>
-            {isSavingWardrobe ? "..." : "Save"}
+          <Text style={[styles.saveButtonText, savedToCloset ? styles.savedButtonTextActive : null]}>
+            {isSavingWardrobe ? "..." : savedToCloset ? "Saved ✓" : "Save"}
           </Text>
         </TouchableOpacity>
 
@@ -424,10 +631,67 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+  savedButtonActive: {
+    backgroundColor: "#ECFDF5",
+    borderWidth: 1,
+    borderColor: "#10B981",
+  },
   saveButtonText: {
     fontSize: 14,
     fontWeight: "600",
     color: "#374151",
+  },
+  savedButtonTextActive: {
+    color: "#047857",
+  },
+  fitProfileButton: {
+    marginTop: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    backgroundColor: "#111827",
+    alignSelf: "flex-start",
+  },
+  fitProfileButtonText: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  backFallbackButton: {
+    marginTop: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#D1D5DB",
+  },
+  backFallbackText: {
+    color: "#111827",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  newPhotoLink: {
+    marginTop: 10,
+    alignSelf: "flex-start",
+    paddingVertical: 4,
+  },
+  newPhotoLinkText: {
+    color: "#4F46E5",
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  captureRecoveryButton: {
+    marginTop: 10,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    backgroundColor: "#4F46E5",
+    alignSelf: "flex-start",
+  },
+  captureRecoveryText: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "600",
   },
   buyButton: {
     flex: 1,

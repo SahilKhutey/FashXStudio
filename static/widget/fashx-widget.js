@@ -74,14 +74,31 @@
       }
     }
 
+    escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    safeCssColor(raw, fallback) {
+      return /^#[0-9a-fA-F]{3,8}$/.test(String(raw || "").trim())
+        ? String(raw).trim()
+        : fallback;
+    }
+
     render() {
+      const safePrimary = this.safeCssColor(this.config.buttonColor, '#111827');
+      const safeText = this.safeCssColor(this.config.textColor, '#ffffff');
       this.shadowRoot.innerHTML = `
         <style>
           :host {
             display: inline-block;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            --fx-primary: ${this.config.buttonColor};
-            --fx-text: ${this.config.textColor};
+            --fx-primary: ${safePrimary};
+            --fx-text: ${safeText};
           }
           .fx-trigger-btn {
             display: inline-flex;
@@ -238,7 +255,7 @@
 
         <button class="fx-trigger-btn" id="openBtn">
           <svg class="fx-icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
-          ${this.config.buttonText}
+          ${this.escapeHtml(this.config.buttonText)}
         </button>
 
         <div class="fx-modal-backdrop" id="modal">
@@ -342,6 +359,10 @@
       });
 
       generateBtn.addEventListener('click', async () => {
+        if (!this.selectedPhotoBase64) {
+          alert('Please upload a JPEG, PNG, or WebP photo first.');
+          return;
+        }
         generateBtn.innerText = 'Analyzing Fit & Drape...';
         generateBtn.disabled = true;
         try {
@@ -349,18 +370,29 @@
           if (!this.sessionToken) {
             await this.initSession();
           }
+          if (!this.sessionToken) {
+            throw new Error('Could not start a widget session. Please migrate to widget v2.');
+          }
           const res = await fetch(`${this.config.apiBase}/widget/v1/tryon`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${this.sessionToken}`,
+            },
             body: JSON.stringify({
-              session_token: this.sessionToken || 'sess_demo_fallback',
               external_product_id: this.config.productId || 'demo_pdp',
               size: this.selectedSize,
-              photo_base64: this.selectedPhotoBase64 || 'data:image/jpeg;base64,samplephoto',
+              photo_base64: this.selectedPhotoBase64,
             }),
           });
+          if (!res.ok) {
+            throw new Error(`Try-on request failed (HTTP ${res.status}).`);
+          }
           const data = await res.json();
-          this.shadowRoot.getElementById('resultImg').src = data.result_image_url || previewImg.src;
+          if (!data.result_image_url) {
+            throw new Error('No try-on result image was returned.');
+          }
+          this.shadowRoot.getElementById('resultImg').src = data.result_image_url;
           this.shadowRoot.getElementById('recSizeBadge').innerText = `Size ${data.fit_recommendation?.recommended_size || this.selectedSize}`;
           stepUpload.style.display = 'none';
           stepResult.style.display = 'block';
@@ -368,7 +400,7 @@
           alert('Could not complete fit simulation: ' + err.message);
         } finally {
           generateBtn.innerText = 'Generate Fit Simulation';
-          generateBtn.disabled = false;
+          generateBtn.disabled = !this.selectedPhotoBase64;
         }
       });
 

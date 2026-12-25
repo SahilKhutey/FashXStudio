@@ -43,6 +43,7 @@ export function useFitRecommendation() {
   const sendFeedback = useCallback(
     async (recommendationId: string, payload: FitFeedbackCreateRequest) => {
       setSubmittingFeedback(true);
+      setError(null);
       try {
         const res = await submitFitFeedback(recommendationId, payload);
         setFeedback(res);

@@ -21,17 +21,18 @@ async def cleanup_unsaved_tryons(
     """
     cutoff = datetime.now(UTC) - timedelta(days=cutoff_days)
 
-    # 1. Query candidate artifacts not saved in wardrobe
+    # 1. Query candidate artifacts belonging to jobs with NO artifact saved in wardrobe
     query_unreferenced = text(
         """
         SELECT a.id, a.job_id, a.result_key, a.artifact_key
         FROM tryon_artifacts a
         JOIN tryon_jobs j ON a.job_id = j.id
         WHERE j.created_at < :cutoff
-          AND a.id NOT IN (
-              SELECT tryon_artifact_id
-              FROM wardrobe_items
-              WHERE tryon_artifact_id IS NOT NULL
+          AND NOT EXISTS (
+              SELECT 1
+              FROM tryon_artifacts sa
+              JOIN wardrobe_items wi ON wi.tryon_artifact_id = sa.id
+              WHERE sa.job_id = j.id
           )
         LIMIT :batch_limit
         """
@@ -44,23 +45,23 @@ async def cleanup_unsaved_tryons(
     deleted_jobs_count = 0
 
     if rows:
-        job_ids = [row[1] for row in rows]
-        storage_keys = []
+        job_ids = list(dict.fromkeys(row[1] for row in rows))
+        raw_keys: list[str] = []
         for row in rows:
             if row[2]:  # result_key
-                storage_keys.append(row[2])
+                raw_keys.append(row[2])
             if row[3]:  # artifact_key
-                storage_keys.append(row[3])
+                raw_keys.append(row[3])
+        storage_keys = list(dict.fromkeys(raw_keys))
 
         # Delete objects from object store first
-        if storage is not None:
+        if storage is not None and hasattr(storage, "delete"):
             for k in storage_keys:
                 try:
-                    if hasattr(storage, "delete"):
-                        storage.delete(k)
+                    storage.delete(k)
                     deleted_keys_count += 1
                 except Exception as e:
-                    logger.warning(f"Failed to delete S3 object {k}: {e}")
+                    logger.warning("Failed to delete S3 object %s: %s", k, e)
 
         # Delete tryon_jobs rows (cascades to tryon_artifacts)
         del_stmt = text(

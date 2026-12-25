@@ -107,8 +107,12 @@ def _size_ranges_from_chart(
             seen_fields.add(field_code)
             val = Decimal(str(m.normalized_cm))
             # Support optional range bounds if present on extended measurement objects
-            min_raw = getattr(m, "minimum_cm", None) or getattr(m, "min_cm", None)
-            max_raw = getattr(m, "maximum_cm", None) or getattr(m, "max_cm", None)
+            min_raw = getattr(m, "minimum_cm", None)
+            if min_raw is None:
+                min_raw = getattr(m, "min_cm", None)
+            max_raw = getattr(m, "maximum_cm", None)
+            if max_raw is None:
+                max_raw = getattr(m, "max_cm", None)
             low = Decimal(str(min_raw)) if min_raw is not None else val
             high = Decimal(str(max_raw)) if max_raw is not None else val
             if low > high:
@@ -671,7 +675,18 @@ class FitRecommendationService:
 
         shopper_chest = shopper_measurements.chest_cm
         shopper_waist = shopper_measurements.waist_cm
-        if shopper_chest and shopper_waist:
+        if shopper_chest is None:
+            return FitRecommendationResponse(
+                recommendation_id=rec_id,
+                product_id=product.product_id,
+                merchant_offer_id=product.merchant_offer_id,
+                outcome=FitOutcome.INSUFFICIENT_DATA,
+                explanation_code="CHEST_MEASUREMENT_REQUIRED",
+                explanation_message="Chest measurement is required to match this size chart.",
+                fit_model_version=model.version,
+                evidence=evidence,
+            )
+        if shopper_waist:
             ratio = shopper_chest / shopper_waist
             if ratio < Decimal("0.70") or ratio > Decimal("1.80"):
                 return FitRecommendationResponse(
@@ -689,16 +704,20 @@ class FitRecommendationService:
         is_garment_basis = size_chart.basis == CatalogMeasurementBasis.GARMENT
         ease_chest_min = Decimal("3.0") if is_garment_basis else Decimal("-2.0")
         ease_chest_max = Decimal("9.0") if is_garment_basis else Decimal("3.0")
+        target_ease = Decimal("6.0") if is_garment_basis else Decimal("0.0")
 
         for row in size_chart.rows:
-            if not row.chest:
+            if row.chest is None:
                 continue
-            diff = row.chest - (shopper_chest or Decimal("0"))
+            diff = row.chest - shopper_chest
             if ease_chest_min <= diff <= ease_chest_max:
-                matching_sizes.append((row.merchant_size, abs(diff - Decimal("6.0"))))
+                matching_sizes.append((row.merchant_size, abs(diff - target_ease)))
 
         if product.available_sizes:
-            matching_sizes = [m for m in matching_sizes if m[0] in product.available_sizes]
+            available_norm = {s.strip().upper() for s in product.available_sizes}
+            matching_sizes = [
+                m for m in matching_sizes if m[0].strip().upper() in available_norm
+            ]
 
         if not matching_sizes:
             return FitRecommendationResponse(
