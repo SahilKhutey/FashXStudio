@@ -70,6 +70,18 @@ def test_rds_module_does_not_preload_pgvector_library() -> None:
     assert 'value = "vector"' not in rds_tf
 
 
+def test_ecs_alb_supports_optional_tls_https_listener() -> None:
+    ecs_tf = (TF_DIR / "modules" / "ecs" / "main.tf").read_text(encoding="utf-8")
+    ecs_vars = (TF_DIR / "modules" / "ecs" / "variables.tf").read_text(encoding="utf-8")
+    assert 'variable "certificate_arn"' in ecs_vars
+    assert 'resource "aws_lb_listener" "https"' in ecs_tf
+    assert 'ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"' in ecs_tf
+    assert 'status_code = "HTTP_301"' in ecs_tf
+    for env_name in ("staging", "prod"):
+        env_tf = (TF_DIR / "environments" / env_name / "main.tf").read_text(encoding="utf-8")
+        assert "certificate_arn        = var.certificate_arn" in env_tf
+
+
 @pytest.mark.parametrize("env_name", ["dev", "staging", "prod"])
 def test_terraform_envs_urlencode_rds_master_password(env_name: str) -> None:
     env_tf = (TF_DIR / "environments" / env_name / "main.tf").read_text(encoding="utf-8")

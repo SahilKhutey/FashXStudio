@@ -45,6 +45,7 @@ module "ecs" {
   public_subnet_ids      = module.networking.public_subnet_ids
   private_app_subnet_ids = module.networking.private_app_subnet_ids
   s3_bucket_arn          = module.s3.bucket_arn
+  certificate_arn        = var.certificate_arn
 }
 
 module "rds" {

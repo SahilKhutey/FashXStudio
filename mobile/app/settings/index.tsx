@@ -11,6 +11,7 @@ import {
 import { type Href, useRouter } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "../../src/features/auth/authStore";
+import { performAppLogout } from "../../src/auth/logout";
 import { useDerivedProfile, type UserPhotoItem } from "../../src/api/hooks";
 import { fitProfileApi } from "../../src/features/fit-profile/api/fitProfileApi";
 import { api } from "../../src/api/client";
@@ -25,7 +26,7 @@ import { SectionHeader } from "../../src/design-system/components/SectionHeader"
 export default function SettingsScreen() {
   const router = useRouter();
   const qc = useQueryClient();
-  const { signOut, me } = useAuthStore();
+  const { me } = useAuthStore();
   const userId = me?.user_id;
 
   const { colors, spacing, radius } = useDesignTokens();
@@ -146,7 +147,7 @@ export default function SettingsScreen() {
           await api("/me", {
             method: "DELETE",
           });
-          await signOut();
+          await performAppLogout();
           router.replace("/(auth)/sign-in");
         } catch (e: any) {
           setActionNotice({
@@ -160,7 +161,7 @@ export default function SettingsScreen() {
   };
 
   const handleSignOut = async () => {
-    await signOut();
+    await performAppLogout();
     router.replace("/(auth)/sign-in");
   };
 

@@ -22,3 +22,9 @@ variable "s3_bucket_arn" {
   type        = string
   description = "ARN of the private S3 media bucket"
 }
+
+variable "certificate_arn" {
+  type        = string
+  description = "Optional ACM certificate ARN to enable HTTPS (port 443) and HTTP->HTTPS redirect on the ALB"
+  default     = ""
+}
