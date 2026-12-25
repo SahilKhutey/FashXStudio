@@ -130,15 +130,15 @@ jobs:
           mkdir -p /tmp/deploy-state
           echo "Capturing current service task definitions..."
           jq -n \
-            --arg api "$(aws ecs describe-services --cluster "$CLUSTER" --services "$API_SERVICE" --query 'services[0].taskDefinition' --output text 2>/dev/null || echo '')" \
-            --arg tryon "$(aws ecs describe-services --cluster "$CLUSTER" --services "$TRYON_SERVICE" --query 'services[0].taskDefinition' --output text 2>/dev/null || echo '')" \
-            --arg ingest "$(aws ecs describe-services --cluster "$CLUSTER" --services "$INGEST_SERVICE" --query 'services[0].taskDefinition' --output text 2>/dev/null || echo '')" \
-            --arg beat "$(aws ecs describe-services --cluster "$CLUSTER" --services "$BEAT_SERVICE" --query 'services[0].taskDefinition' --output text 2>/dev/null || echo '')" \
-            '{($api_svc): $api, ($tryon_svc): $tryon, ($ingest_svc): $ingest, ($beat_svc): $beat}' \
             --arg api_svc "$API_SERVICE" \
             --arg tryon_svc "$TRYON_SERVICE" \
             --arg ingest_svc "$INGEST_SERVICE" \
             --arg beat_svc "$BEAT_SERVICE" \
+            --arg api "$(aws ecs describe-services --cluster "$CLUSTER" --services "$API_SERVICE" --query 'services[0].taskDefinition' --output text 2>/dev/null || echo '')" \
+            --arg tryon "$(aws ecs describe-services --cluster "$CLUSTER" --services "$TRYON_SERVICE" --query 'services[0].taskDefinition' --output text 2>/dev/null || echo '')" \
+            --arg ingest "$(aws ecs describe-services --cluster "$CLUSTER" --services "$INGEST_SERVICE" --query 'services[0].taskDefinition' --output text 2>/dev/null || echo '')" \
+            --arg beat "$(aws ecs describe-services --cluster "$CLUSTER" --services "$BEAT_SERVICE" --query 'services[0].taskDefinition' --output text 2>/dev/null || echo '')" \
+            '{($api_svc): (if $api == "None" then "" else $api end), ($tryon_svc): (if $tryon == "None" then "" else $tryon end), ($ingest_svc): (if $ingest == "None" then "" else $ingest end), ($beat_svc): (if $beat == "None" then "" else $beat end)}' \
             > /tmp/deploy-state/rollback_state.json
 
       - name: Execute Staging Migration Task

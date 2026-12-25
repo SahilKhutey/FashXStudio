@@ -38,96 +38,101 @@ def _check_endpoint(
 
 def run_smoke_tests(base_url: str, token: str | None = None) -> bool:
     base = base_url.rstrip("/")
-    client = httpx.Client(timeout=15.0)
     passed_count = 0
     total_count = 0
 
     print(f"[*] Running smoke checks against {base} (token provided: {bool(token)})...")
 
-    # 1. Liveness check
-    total_count += 1
-    ok_live, _ = _check_endpoint(client, f"{base}/healthz/live", "Liveness probe (/healthz/live)")
-    if not ok_live:
-        # Fallback probe check
-        ok_live, _ = _check_endpoint(
-            client,
-            f"{base}/api/v1/system/health/live",
-            "Liveness fallback (/api/v1/system/health/live)",
-        )
-    if ok_live:
-        passed_count += 1
-
-    # 2. Readiness check
-    total_count += 1
-    ok_ready, _ = _check_endpoint(client, f"{base}/healthz/ready", "Readiness probe (/healthz/ready)")
-    if not ok_ready:
-        ok_ready, _ = _check_endpoint(
-            client,
-            f"{base}/api/v1/system/health/ready",
-            "Readiness fallback (/api/v1/system/health/ready)",
-        )
-    if ok_ready:
-        passed_count += 1
-
-    # 3. Config gate
-    total_count += 1
-    ok_cfg, r_cfg = _check_endpoint(client, f"{base}/api/v1/config", "Client config (/api/v1/config)")
-    if ok_cfg and r_cfg is not None:
-        try:
-            cfg = r_cfg.json()
-            assert "min_app_version" in cfg, "min_app_version missing in config"
-            assert "tryon_supported_categories" in cfg, "tryon_supported_categories missing"
-            passed_count += 1
-        except (AssertionError, ValueError) as err:
-            print(f"[FAIL] Config validation failed: {err}")
-    elif ok_cfg:
-        passed_count += 1
-
-    # 4. Authenticated checks (if token supplied)
-    if token:
-        headers = {"Authorization": f"Bearer {token}"}
-
-        # /me check (user identifier scrubbed)
+    with httpx.Client(timeout=15.0) as client:
+        # 1. Liveness check
         total_count += 1
-        ok_me, r_me = _check_endpoint(
-            client,
-            f"{base}/api/v1/me",
-            "Current user identity (/api/v1/me)",
-            headers=headers,
-        )
-        if ok_me and r_me is not None:
+        ok_live, _ = _check_endpoint(client, f"{base}/healthz/live", "Liveness probe (/healthz/live)")
+        if not ok_live:
+            # Fallback probe check
+            ok_live, _ = _check_endpoint(
+                client,
+                f"{base}/api/v1/system/health/live",
+                "Liveness fallback (/api/v1/system/health/live)",
+            )
+        if ok_live:
+            passed_count += 1
+
+        # 2. Readiness check
+        total_count += 1
+        ok_ready, _ = _check_endpoint(client, f"{base}/healthz/ready", "Readiness probe (/healthz/ready)")
+        if not ok_ready:
+            ok_ready, _ = _check_endpoint(
+                client,
+                f"{base}/api/v1/system/health/ready",
+                "Readiness fallback (/api/v1/system/health/ready)",
+            )
+        if ok_ready:
+            passed_count += 1
+
+        # 3. Config gate
+        total_count += 1
+        ok_cfg, r_cfg = _check_endpoint(client, f"{base}/api/v1/config", "Client config (/api/v1/config)")
+        if ok_cfg and r_cfg is not None:
             try:
-                me_data = r_me.json()
-                assert "user_id" in me_data, "user_id missing in /me response"
-                # Scrubbed log message: never print the real or synthetic user_id or token
-                print("[PASS] User identity confirmed (identifier sanitized)")
+                cfg = r_cfg.json()
+                assert "min_app_version" in cfg, "min_app_version missing in config"
+                assert "tryon_supported_categories" in cfg, "tryon_supported_categories missing"
                 passed_count += 1
             except (AssertionError, ValueError) as err:
-                print(f"[FAIL] User identity validation failed: {err}")
-        elif ok_me:
+                print(f"[FAIL] Config validation failed: {err}")
+        elif ok_cfg:
             passed_count += 1
 
-        # /feed check (pricing freshness)
-        total_count += 1
-        ok_feed, r_feed = _check_endpoint(
-            client,
-            f"{base}/api/v1/feed?limit=20",
-            "Discovery feed (/api/v1/feed?limit=20)",
-            headers=headers,
-        )
-        if ok_feed and r_feed is not None:
-            try:
-                feed_data = r_feed.json()
-                items = feed_data.get("items", [])
-                if items:
-                    first_item = items[0]
-                    assert "price_as_of" in first_item or "price" in first_item, "price freshness missing"
-                print(f"[PASS] Feed items validated: count={len(items)}")
+        # 4. Authenticated checks (if token supplied)
+        if token:
+            headers = {"Authorization": f"Bearer {token}"}
+
+            # /me check (user identifier scrubbed)
+            total_count += 1
+            ok_me, r_me = _check_endpoint(
+                client,
+                f"{base}/api/v1/me",
+                "Current user identity (/api/v1/me)",
+                headers=headers,
+            )
+            if ok_me and r_me is not None:
+                try:
+                    me_data = r_me.json()
+                    assert "user_id" in me_data, "user_id missing in /me response"
+                    # Scrubbed log message: never print the real or synthetic user_id or token
+                    print("[PASS] User identity confirmed (identifier sanitized)")
+                    passed_count += 1
+                except (AssertionError, ValueError) as err:
+                    print(f"[FAIL] User identity validation failed: {err}")
+            elif ok_me:
                 passed_count += 1
-            except (AssertionError, ValueError) as err:
-                print(f"[FAIL] Feed validation failed: {err}")
-        elif ok_feed:
-            passed_count += 1
+
+            # /feed check (pricing freshness)
+            total_count += 1
+            ok_feed, r_feed = _check_endpoint(
+                client,
+                f"{base}/api/v1/feed?limit=20",
+                "Discovery feed (/api/v1/feed?limit=20)",
+                headers=headers,
+            )
+            if ok_feed and r_feed is not None:
+                try:
+                    feed_data = r_feed.json()
+                    items = feed_data.get("items", [])
+                    if items:
+                        first_item = items[0]
+                        assert (
+                            "price_minor" in first_item or "price" in first_item
+                        ), "price_minor missing in feed item"
+                        assert (
+                            "price_updated_at" in first_item or "price_as_of" in first_item
+                        ), "price freshness missing in feed item"
+                    print(f"[PASS] Feed items validated: count={len(items)}")
+                    passed_count += 1
+                except (AssertionError, ValueError) as err:
+                    print(f"[FAIL] Feed validation failed: {err}")
+            elif ok_feed:
+                passed_count += 1
 
     print(f"[*] Smoke verification result: {passed_count}/{total_count} checks passed.")
     return passed_count == total_count
